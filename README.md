@@ -106,7 +106,7 @@ on practice time, consistency, and the player. All estimates shown in the app ar
 | CPU / RAM / Disk | 4 cores / 7.6 GiB / 197 GiB free on `/` |
 | JDK | Temurin 25 default; **Temurin 17** available and selected for builds |
 | Gradle | 8.13 distribution cached (no system `gradle`) |
-| Android SDK | `/home/rayyan/AITOOLS/android/sdk` — platform 35, build-tools 34/35, NDK 27.0.12077973 |
+| Android SDK | platform 35, build-tools 34/35, NDK 27.0.12077973 |
 | Emulator | Android Emulator 37.2.13 + `android-35 google_apis x86_64`; AVD `GMaster_API_35` at 720×1280 with host GPU (Mesa Intel HD 4400), ~15–50 ms frames |
 | Waydroid | Package installed, binderfs works. Image init is incomplete: the 847 MB system image download ran at ~10–30 KB/s and did not finish. Not yet used for testing. |
 | ADB | 37.0.3 |
@@ -126,8 +126,11 @@ See [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) for details and the Waydroid co
 ## Build and test
 
 ```bash
-cd /home/rayyan/AITOOLS/GMaster
-export JAVA_HOME=/home/rayyan/AITOOLS/android/jdk   # JDK 17
+git clone https://github.com/ManyFoldsPaper/GMaster.git
+cd GMaster
+# Point Java at a JDK 17 install; set the Android SDK path in local.properties.
+export JAVA_HOME=/path/to/jdk17
+echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest                    # JVM tests
 ./gradlew :app:connectedDebugAndroidTest            # with the emulator running

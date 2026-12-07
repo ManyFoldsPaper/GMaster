@@ -14,7 +14,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/engine/Stockfish-sf_19/src"
-NDK="${ANDROID_NDK_HOME:-/home/rayyan/AITOOLS/android/sdk/ndk/27.0.12077973}"
+SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+NDK="${ANDROID_NDK_HOME:-${SDK_ROOT:+$SDK_ROOT/ndk/27.0.12077973}}"
+NDK="${NDK:-/home/rayyan/AITOOLS/android/sdk/ndk/27.0.12077973}"
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 JNI="$ROOT/app/src/main/jniLibs"
 ASSETS="$ROOT/app/src/main/assets/engine"
