@@ -1,0 +1,40 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.iml
+captures/
+.cxx/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Signing and secrets
+keystore/
+*.jks
+*.keystore
+
+# OS
+.DS_Store
+
+# Kotlin
+.kotlin/
+
+# Local Stockfish build tree and duplicate net copies.
+# The app ships the net under app/src/main/assets and the source archive there too.
+engine/Stockfish-sf_19/
+engine/nn-*.nnue
+engine/*.tar.gz
+
+# Reference material (not part of the app)
+GMaster Theme Referance images.zip

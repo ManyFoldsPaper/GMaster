@@ -1,0 +1,40 @@
+GMaster bundled engine notice
+============================
+
+Engine:   Stockfish (sf_19 source release)
+Source:   https://github.com/official-stockfish/Stockfish/releases/tag/sf_19
+License:  GNU General Public License, version 3 or later (GPL-3.0-or-later)
+          Full text: assets/engine/GPL-3.0.txt
+
+Network:  nn-1a298aa575a0.nnue
+          Bundled at assets/engine/nnue/nn-1a298aa575a0.nnue
+          (a Stockfish NNUE evaluation file, not source code)
+
+Corresponding source
+--------------------
+The complete source used to build the bundled binaries is included in this APK at
+assets/engine/source/stockfish-sf_19-source.tar.gz and is also kept in the project at
+engine/Stockfish-sf_19/.
+
+Rebuild instructions
+--------------------
+From the project root, with Android NDK r27c or newer:
+
+    ./engine/build-stockfish.sh x86_64 arm64-v8a
+
+The script compiles the unmodified Stockfish source with
+`make build ARCH=x86-64|armv8 COMP=ndk`, strips it, and places
+`libstockfish.so` under app/src/main/jniLibs/<abi>/. The binary is installed by
+Android into the app's native library directory, where execution is permitted.
+
+Modifications
+-------------
+The Stockfish source is unmodified. GMaster only supplies build flags through the
+upstream Makefile and passes the NNUE file path with the `EvalFile` UCI option at
+runtime.
+
+No warranty
+-----------
+Stockfish is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GPL text for details.

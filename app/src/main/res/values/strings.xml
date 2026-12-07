@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">GMaster</string>
+    <string name="app_tagline">Train smart. Play better.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_puzzles">Puzzles</string>
+    <string name="nav_learn">Learn</string>
+    <string name="nav_battles">Coach Battles</string>
+    <string name="nav_progress">Progress</string>
+    <string name="nav_settings">Settings</string>
+</resources>

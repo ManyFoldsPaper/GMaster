@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="gmaster_background">#F7F7F5</color>
+    <color name="gmaster_green">#81B64C</color>
+    <color name="gmaster_green_dark">#5D8A37</color>
+    <color name="gmaster_surface">#FFFFFF</color>
+    <color name="gmaster_ink">#302E2B</color>
+</resources>
