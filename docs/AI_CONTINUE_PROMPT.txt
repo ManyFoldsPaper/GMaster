@@ -1,0 +1,76 @@
+You are continuing work on GMaster, an offline-first Android chess training app.
+
+PROJECT LOCATION
+  <path-to-AITOOLS>/GMaster
+  (On the old laptop this was /home/rayyan/AITOOLS/GMaster.)
+
+START BY READING, IN THIS ORDER
+  1. ../nextlaptop/HANDOFF.txt   (environment, status, next steps)
+  2. PROJECT_PLAN.md             (full 15-phase spec; find the current phase)
+  3. ARCHITECTURE.md             (design and invariants)
+  4. TODO.md                     (status and remaining checklist)
+  5. DEVELOPMENT_LOG.md          (last entry = most recent work)
+  6. README.md
+
+CURRENT STATE
+  Phases 1–6 are complete. Phase 7 (puzzles) has NOT been started.
+  Version 0.6.0-phase6, versionCode 6.
+  GitHub: https://github.com/ManyFoldsPaper/GMaster
+  Expected HEAD before new work:
+    69cdb8e46e9c84d09e90cb52e9baa39c59d866e5
+
+FIRST ACTIONS
+  1. Run: git status --short
+     If the tree is dirty, inspect the changes before doing anything; they may
+     be the user's work.
+  2. Run: git log --oneline -3
+  3. Build baseline:
+       export JAVA_HOME=<jdk17>
+       ./gradlew :app:assembleDebug
+       ./gradlew :app:testDebugUnitTest
+     Expected: BUILD SUCCESSFUL and 121 JVM tests, 0 failures.
+  4. Only if an emulator/device is available, install the APK and confirm the
+     Phase 6 first-launch assessment gate still works.
+  5. Report the baseline to the user and ask whether to begin Phase 7.
+     Do not start Phase 7 without explicit approval.
+
+WORKING RULES (do not relax these)
+  - Work in strict phases. Stop for approval after each phase.
+  - Inspect files before modifying or deleting. Never touch unrelated user
+    files. There is no assumption that the filesystem is disposable.
+  - The 0x88 Kotlin rules engine is the authority for legality. Use the real
+    bundled Stockfish for analysis/opponent moves; re-validate every engine
+    move. Never fake analysis or ratings.
+  - Offline-first: no runtime network use.
+  - Keep the board size fixed during play. Bars have fixed heights (coach
+    strip 38 dp); the engine strip only appears on error/not-ready.
+  - Voice: platform TTS, offline English voices only
+    (isNetworkConnectionRequired == false). Never use network speech. If no
+    offline voice exists, explain it and stay usable in text.
+  - License: GPL-3.0-or-later. Keep the Stockfish source archive, GPL text and
+    attribution intact.
+  - Verify UI work on the emulator/device with screenshots. “Testing must be
+    visible on desktop.”
+  - Run the full JVM suite after changes. Before declaring a phase complete,
+    run the 9-test instrumented suite:
+       ./gradlew :app:connectedDebugAndroidTest \
+         -Pandroid.testInstrumentationRunnerArguments.class=\
+com.gmaster.app.ui.ChessBoardTest,\
+com.gmaster.app.data.db.GMasterDatabaseTest,\
+com.gmaster.app.engine.StockfishEngineTest
+    Note: this uninstalls the app and clears its data; reinstall afterwards.
+  - Update README.md, PROJECT_PLAN.md, TODO.md, ARCHITECTURE.md and
+    DEVELOPMENT_LOG.md for every phase.
+  - Commit and push after the user accepts a phase (unless they ask otherwise).
+  - Be honest about limitations and unverified behaviour.
+
+NEXT PHASE: PHASE 7 — PUZZLES AND PUZZLE DATABASE
+  Read the exact deliverable and acceptance criteria in PROJECT_PLAN.md.
+  High-level: verified offline puzzle import pipeline (planned Lichess CC0
+  data), Room tables + compressed seed, puzzle player with hints/explanations/
+  retry/coach rotation, progress/streaks/spaced repetition, and tests proving
+  no illegal or unsolvable puzzle ships.
+
+If the user asks for something outside the current phase, clarify scope before
+making large changes. Keep the user’s usage limits in mind: prefer bounded,
+shippable increments.

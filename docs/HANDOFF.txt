@@ -1,0 +1,485 @@
+================================================================================
+GMaster — HANDOFF / CONTINUE HERE
+================================================================================
+Updated: 2026-12-08
+Project: GMaster (offline-first Android chess training app)
+Repo:    https://github.com/ManyFoldsPaper/GMaster
+Owner:   ManyFoldsPaper
+License: GPL-3.0-or-later
+
+This file is for the next laptop. The old laptop is failing (screen/backlight
+hardware fault), so treat GitHub as the source of truth and this folder as an
+offline backup.
+
+Current pushed commit:
+  69cdb8e46e9c84d09e90cb52e9baa39c59d866e5
+  "Make JDK, SDK and NDK configuration portable"
+
+Older commit:
+  29e9a33  "GMaster Phase 6: offline chess training app"
+
+Status: Phase 6 is complete and verified. Phase 7 has NOT been started.
+
+--------------------------------------------------------------------------------
+0. DO THIS FIRST (BACKUP / MOVE)
+--------------------------------------------------------------------------------
+1. GitHub already has the full history, so the project survives even if the
+   laptop dies completely.
+2. Also copy these two folders to the new laptop:
+      /home/rayyan/AITOOLS/GMaster       (source + .git + engine assets)
+      /home/rayyan/AITOOLS/nextlaptop    (this handoff + git bundle)
+3. Do NOT waste time copying build caches. They can be regenerated:
+      GMaster/build/
+      GMaster/app/build/
+      GMaster/.gradle/
+      GMaster/.kotlin/
+      GMaster/local.properties
+   The whole /home/rayyan/AITOOLS is about 15 GB because of the Android SDK,
+   toolchains and caches. The project itself is roughly 250 MB (mostly the
+   94 MB Stockfish NNUE file and 89 MB git bundle).
+4. If possible, copy before the screen dies again. A fast path:
+      rsync -a --info=progress2 \
+        --exclude 'build/' --exclude 'app/build/' \
+        --exclude '.gradle/' --exclude '.kotlin/' --exclude 'local.properties' \
+        /home/rayyan/AITOOLS/GMaster /home/rayyan/AITOOLS/nextlaptop \
+        /path/to/new/laptop/AITOOLS/
+   (Run it on the old laptop with the destination mounted, or use a USB drive.
+   Keep the .git directory — it contains the full history.)
+5. There is an offline git bundle in this folder:
+      /home/rayyan/AITOOLS/nextlaptop/GMaster.bundle
+   To restore from it without GitHub:
+      git clone GMaster.bundle GMaster
+      cd GMaster
+      git remote set-url origin https://github.com/ManyFoldsPaper/GMaster.git
+   The bundle is ~89 MB and includes all branches/commits.
+
+--------------------------------------------------------------------------------
+1. WHAT GMASTER IS
+--------------------------------------------------------------------------------
+An offline-first Android chess training app. No runtime network use.
+
+Goal over Phases 1–15:
+- Real Stockfish engine for analysis and opponent play (no fake analysis).
+- A 0x88 Kotlin rules engine owns all chess legality, clocks, PGN.
+- Five coaches with distinct personalities, playing styles and speech.
+- Verified puzzles, lessons, post-game analysis, adaptive training, coach battles.
+- Four themes that structurally match reference images.
+- Local two-player mode.
+- Everything important works in airplane mode.
+
+Current build:
+  applicationId      com.gmaster.app       (debug: com.gmaster.app.debug)
+  versionName        0.6.0-phase6
+  versionCode        6
+  minSdk             24
+  compile/targetSdk  35
+  Kotlin             2.0.21
+  Compose BOM        2024.12.01
+  AGP                8.7.3
+  Gradle             8.13
+  Room               2.6.1 (DB version 2)
+  JDK                17
+
+--------------------------------------------------------------------------------
+2. CURRENT STATUS — PHASES 1–6 COMPLETE
+--------------------------------------------------------------------------------
+Phase 0  complete  environment inspection, stack choice, architecture docs
+Phase 1  complete  Android bootstrap, 7 destinations, DataStore, Room skeleton
+Phase 2  complete  0x88 engine, perft, board, clocks, PGN, saved results
+Phase 3  complete  real Stockfish, evaluation, 16 strengths, engine tests
+Phase 4  complete  five coaches, factual explanations, real-engine verdicts,
+                   style-biased play, brilliant/fork/pin/opening/endgame
+                   events, post-game accuracy summary
+Phase 5  complete  offline coach voice (platform TTS, local voices only),
+                   per-coach pitch/rate, volume/speed, previews, repeat,
+                   audio-focus ducking, explicit no-offline-voice fallback
+Phase 6  complete  mandatory first-launch assessment, 8 verified tactics,
+                   2 short engine games, ranged estimate, Room history,
+                   profile screen, reassessment
+Themes   complete  all four themes restyle the whole app
+                   (extra motion/glass polish remains for Phase 12)
+
+Verification at handoff:
+- 121 JVM tests pass:      ./gradlew :app:testDebugUnitTest
+- 9 instrumented tests:    emulator suite (see section 5)
+- Tested on Android 35 x86_64 emulator, 720x1280 @ 320 dpi.
+- Phase 6 device check: fresh install gated; back blocked; a deliberately weak
+  run (0/8 tactics, both games resigned) produced 397 (247–547); reassessment
+  appended a second record; cold relaunch went straight to Home.
+- Screenshots are in GMaster/artifacts/screenshots/ (phase1…phase6).
+
+Known limitations / open decisions:
+- Coach Battles is still a placeholder screen.
+- Offline TTS depends on device voice data. GMaster never uses network speech.
+  If no offline English voice exists it shows a banner and stays usable.
+  No TTS engine is bundled (size/quality decision recorded in PROJECT_PLAN.md).
+- Assessment estimator weights and the 30-ply game cap are initial values;
+  tune them in Phase 14 with fixtures.
+- Only debug signing exists. No release keystore is in the repo.
+- App data (saved games, assessments) lives on the device, not in the repo.
+- The emulator was started with -no-audio, so voice verification used TTS
+  synthesis logs, audio-focus logs and the UI status, not audible playback.
+
+--------------------------------------------------------------------------------
+3. SOURCE OF TRUTH / GIT
+--------------------------------------------------------------------------------
+Check the local repo is clean and matches GitHub:
+    cd GMaster
+    git status --short          # expect: no output
+    git log --oneline -3
+    git ls-remote origin refs/heads/main
+
+Expected HEAD: 69cdb8e46e9c84d09e90cb52e9baa39c59d866e5
+
+If the local .git survived, nothing else is needed. If it did not, restore from
+the bundle (section 0) or clone from GitHub:
+    git clone https://github.com/ManyFoldsPaper/GMaster.git
+
+On the new laptop, install and authenticate GitHub CLI again:
+    gh auth login
+    gh auth status
+
+Use normal workflow after each accepted phase:
+    git add -A
+    git commit -m "Phase N: ..."
+    git push origin main
+
+Never commit:
+- local.properties
+- keystores / *.jks
+- build outputs
+- .gradle/ or .kotlin/
+
+The .gitignore already covers these.
+
+--------------------------------------------------------------------------------
+4. NEW LAPTOP SETUP
+--------------------------------------------------------------------------------
+You need Linux (or adapt for Windows/macOS), JDK 17, Android SDK, adb, and an
+emulator or a real Android device.
+
+A. Install JDK 17
+   Any Temurin/OpenJDK 17 works. Verify:
+       java -version        # must report 17.x
+   If the system default is newer, set JAVA_HOME explicitly for builds.
+
+B. Install Android SDK
+   Easiest: install Android Studio, then use its SDK Manager.
+   Required:
+       platforms;android-35
+       build-tools;34.0.0
+       build-tools;35.0.0
+       platform-tools
+       emulator
+       system-images;android-35;google_apis;x86_64   (or arm64-v8a on ARM)
+   NDK 27.0.12077973 is only needed to rebuild Stockfish. The compiled
+   libs are already committed in app/src/main/jniLibs, so a normal build does
+   not need the NDK.
+
+   Command-line alternative:
+       sdkmanager "platforms;android-35" "build-tools;34.0.0" \
+                  "build-tools;35.0.0" "platform-tools" "emulator" \
+                  "system-images;android-35;google_apis;x86_64"
+
+C. Point the project at the SDK
+   Create GMaster/local.properties (git-ignored):
+       sdk.dir=/absolute/path/to/android/sdk
+   Do NOT copy the old machine's local.properties.
+
+D. Build
+       cd GMaster
+       export JAVA_HOME=/absolute/path/to/jdk17
+       ./gradlew :app:assembleDebug
+
+   Output:
+       app/build/outputs/apk/debug/app-debug.apk   (about 96 MB)
+
+   The first build downloads Gradle/deps and can take several minutes.
+
+E. Unit tests
+       ./gradlew :app:testDebugUnitTest
+   Expected: 121 tests, 0 failures.
+
+F. Emulator
+   Create an AVD (Android Studio Device Manager is easiest):
+       name: GMaster_API_35
+       image: android-35 google_apis x86_64
+       720x1280, 320 dpi is what the screenshots used.
+   Start it (host GPU):
+       $ANDROID_SDK_ROOT/emulator/emulator -avd GMaster_API_35 \
+           -no-snapshot -no-audio -gpu host -no-boot-anim
+   Note: background commands may be killed after long timeouts. Use nohup if
+   you need it to outlive the current shell:
+       nohup .../emulator -avd GMaster_API_35 ... > /tmp/emulator.log 2>&1 &
+   Wait for boot:
+       adb wait-for-device
+       adb shell getprop sys.boot_completed   # "1" when ready
+
+G. Install and launch
+       adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+       adb shell am start -n \
+         com.gmaster.app.debug/com.gmaster.app.MainActivity
+
+H. Instrumented tests
+       ./gradlew :app:connectedDebugAndroidTest \
+         -Pandroid.testInstrumentationRunnerArguments.class=\
+com.gmaster.app.ui.ChessBoardTest,\
+com.gmaster.app.data.db.GMasterDatabaseTest,\
+com.gmaster.app.engine.StockfishEngineTest
+   Expected: 9 tests, 0 failures.
+   IMPORTANT: this uninstalls the app and clears app data. Reinstall afterwards.
+
+--------------------------------------------------------------------------------
+5. MANUAL VERIFICATION CHECKLIST (visible on desktop)
+--------------------------------------------------------------------------------
+Use real UI, screenshots and logcat. Do not claim visual work without a
+screenshot.
+
+1. Fresh install:
+       adb shell pm clear com.gmaster.app.debug
+       adb shell am start -n com.gmaster.app.debug/com.gmaster.app.MainActivity
+   Expect the mandatory assessment intro, not Home.
+2. Press system Back during the assessment: nothing should happen.
+3. Complete the assessment (or skip tactics and resign both games for a fast
+   weak run). Expect a summary with a range and “not a FIDE rating”.
+4. Tap Go to Home. Relaunch: Home appears directly, no gate.
+5. Settings → Player profile → View profile: estimate + history are shown.
+6. Settings → Reassess my strength → Start: a fresh assessment opens and old
+   history is kept.
+7. Play → start game vs Stockfish: play e2–e4; the engine replies with a real
+   legal move (check logcat / board).
+8. Voice:
+       adb logcat -c
+       <open Settings, tap a coach Preview>
+       adb logcat -d | grep -iE "Synthesis request|TTS dispatch|AudioFocus"
+   Expect a local/embedded voice name, not a network voice.
+   Airplane-mode test:
+       adb shell cmd connectivity airplane-mode enable
+       <tap a coach Preview>
+       adb shell cmd connectivity airplane-mode disable
+   Expect synthesis to still occur from an *-embedded/*-local voice.
+9. Take a screenshot for any UI change:
+       adb exec-out screencap -p > /tmp/check.png
+10. Read logcat for crashes:
+       adb logcat -d | grep -iE "FATAL|AndroidRuntime"
+
+Useful device geometry from the old emulator (720x1280):
+- Bottom nav y≈1165; Home x≈70, Play x≈213.
+- Settings gear at top-right x≈666, y≈110.
+- Phase 6 assessment board: files x = 94 + 76*i (a..h),
+  ranks y = 948 - 76*(rank-1). Buttons were around y≈1158/1237.
+  Do not rely on these blindly; take a screenshot and measure.
+
+--------------------------------------------------------------------------------
+6. PROJECT MAP
+--------------------------------------------------------------------------------
+GMaster/
+  README.md                 user-facing overview, build instructions
+  PROJECT_PLAN.md           full 15-phase specification; read before coding
+  ARCHITECTURE.md           design, data model, decisions
+  TODO.md                   status + remaining checklist
+  DEVELOPMENT_LOG.md        chronological engineering log with bugs/verification
+  LICENSE                   GPL-3.0
+  app/
+    build.gradle.kts        app config, version, deps
+    src/main/java/com/gmaster/app/
+      MainActivity.kt
+      GMasterApplication.kt
+      di/AppContainer.kt    manual DI: settings, Room, engine, voice
+      data/
+        db/                 Room entities/DAOs/database (v2)
+        prefs/              DataStore UserSettings
+        engine/             EngineRepository, Stockfish process/UCI
+        voice/              AndroidTtsVoice
+      domain/
+        chess/              0x88 board, move gen, PGN, SAN, types
+        engine/             UCI protocol, evaluation helpers
+        game/               ChessGame (rules, clocks, result)
+        coach/              profiles, dialogue, voice abstraction, events
+        assessment/         AssessmentPuzzles, estimator models
+        model/              Difficulty, CoachId, ThemeId, TimeControl
+      ui/
+        GMasterApp.kt       scaffolding, nav, assessment gate
+        navigation/         Destination + Routes
+        screens/            Home/Play/Game/Puzzles/Learn/Battles/
+                            Progress/Settings/Assessment/Profile
+        components/         ChessBoard, Common, dialogs
+        theme/              four themes
+        viewmodel/          Game, Settings, Progress, Assessment, Profile
+    src/main/jniLibs/        libstockfish.so (arm64-v8a, x86_64)
+    src/main/assets/engine/  NNUE net, GPL text, source archive, notice
+    src/test/                JVM tests (121)
+    src/androidTest/         instrumented tests (9)
+  engine/                   Stockfish build script + local source workspace
+  artifacts/screenshots/    phase1..phase6 screenshots
+  docs/                     environment notes
+
+Room schema v2:
+  game_record        saved games
+  assessment_record  estimate, range, tactics, game tenths, duration, mode
+  Migration 1→2 is explicit in GMasterDatabase.MIGRATION_1_2.
+  If you add a column/table, bump the version and add a migration + test.
+
+Key invariants:
+- The 0x88 Kotlin engine decides legality. Stockfish only supplies analysis
+  and opponent moves; every engine move is re-validated with
+  UciProtocol.toMove(...).
+- No fake/stubbed analysis. If the engine fails, show the error.
+- Board size must never change during play. Bars are fixed height (coach strip
+  38 dp); engine strip appears only on error/not-ready.
+- Voice uses platform TTS with `isNetworkConnectionRequired == false` only.
+  New lines use QUEUE_FLUSH and transient audio focus; stop on ON_STOP.
+- Themes are structural, not just colors.
+
+--------------------------------------------------------------------------------
+7. NEXT WORK — PHASE 7 (DO NOT START WITHOUT APPROVAL)
+--------------------------------------------------------------------------------
+Read the exact spec in PROJECT_PLAN.md, section “Phase 7 — Puzzles and puzzle
+database”. Summary:
+
+Objectives: large, verified, offline tactical training with coaching.
+
+Deliverables:
+- Verified puzzle import pipeline. Planned source: Lichess puzzle DB (CC0),
+  filtered by rating and motif. Every solution validated by the in-app rules
+  engine and Stockfish before packaging.
+- Room tables + bundled compressed seed data. Categories: mate 1/2/3, fork,
+  pin, skewer, discovered attack, deflection, removing the defender, sacrifice,
+  defense, endgame, positional, opening trap, advanced calculation, GM-level.
+- Puzzle player UI: objective, turn indicator, move validation, hints,
+  explanation, rating, retry, coach rotation (all five rotate).
+- Progress tracking, streaks, spaced-repetition queue, difficulty adaptation.
+- Optional update mechanism (file import / future download), still offline.
+
+Acceptance:
+- No illegal or unsolvable puzzle in the shipped set (validated by test).
+- Solutions accept only correct continuations.
+- Hints/explanations are accurate.
+- Progress persists.
+
+Suggested first steps on the new laptop:
+1. Read PROJECT_PLAN.md, ARCHITECTURE.md, TODO.md, DEVELOPMENT_LOG.md.
+2. Run the unit tests and install the current APK to confirm the baseline.
+3. Decide the seed source and licensing metadata. Lichess puzzles are CC0;
+   keep source/attribution in the app and docs.
+4. Build an import script (host-side, not runtime) that:
+   - reads the Lichess CSV,
+   - filters by rating/motif,
+   - replays each solution through the 0x88 engine,
+   - optionally confirms with Stockfish,
+   - writes a compressed asset + manifest.
+5. Add Room tables/migration + repository + tests before UI.
+6. Implement the puzzle UI and wire it into the existing Puzzles tab.
+7. Verify on the emulator, save screenshots, update all docs, commit and push.
+
+Do not begin Phase 8 until Phase 7 is accepted.
+
+--------------------------------------------------------------------------------
+8. HOW TO CONTINUE WITH AN AI CODING ASSISTANT
+--------------------------------------------------------------------------------
+Start a new session in the GMaster folder and paste the contents of
+AI_CONTINUE_PROMPT.txt (next to this file). Replace the model/tool names if
+needed.
+
+Working agreement used so far (keep it):
+- Work in strict phases; stop for user approval after each phase.
+- Inspect before modifying; never delete unrelated user files.
+- Prefer real tools/builds over guesses. Verify on the emulator with
+  screenshots (“testing must be visible on desktop”).
+- Keep changes bounded and shippable; the user has usage limits.
+- Run JVM tests after changes; run the 9-test instrumented suite before
+  declaring a phase done.
+- Update README.md, PROJECT_PLAN.md, TODO.md, ARCHITECTURE.md and
+  DEVELOPMENT_LOG.md for each phase.
+- Commit and push only after the user accepts the phase, unless they ask
+  otherwise.
+- Record honest limitations instead of claiming unverified behaviour.
+
+If the assistant needs the old environment details:
+- Old JDK 17: /home/rayyan/AITOOLS/android/jdk (Temurin 17.0.21+9)
+- Old SDK:   /home/rayyan/AITOOLS/android/sdk
+             platform 35, build-tools 34.0.0/35.0.0, NDK 27.0.12077973
+- Old adb:   /home/rayyan/AITOOLS/bin/adb
+- AVD:       GMaster_API_35, android-35 google_apis x86_64
+
+These paths will NOT exist on the new laptop. Use new paths.
+
+--------------------------------------------------------------------------------
+9. TROUBLESHOOTING
+--------------------------------------------------------------------------------
+“Unsupported class file major version” / Gradle JDK errors
+  Gradle is running on the wrong Java. Set JAVA_HOME to JDK 17 and rerun.
+  Check: ./gradlew -version
+
+“SDK location not found”
+  Create local.properties with sdk.dir=... (absolute path) or set
+  ANDROID_SDK_ROOT/ANDROID_HOME. local.properties is git-ignored on purpose.
+
+Emulator is slow / black frames
+  Use -gpu host. Ensure KVM is available: ls /dev/kvm.
+  A software renderer is much slower but may be needed in a VM.
+
+Emulator background process died after a couple of hours
+  The harness killed a long-running background command after its timeout.
+  Start it with nohup (or a separate terminal) and re-run the tests.
+
+App cold start takes ~3–4 s
+  This is the debug build plus TTS/Room engine init on the emulator. Not a
+  correctness bug. Don’t “fix” it by removing real engine init.
+
+No sound during voice verification
+  The emulator was started with -no-audio. Verify via logcat
+  (“Synthesis request”, “TTS dispatch”, “AudioFocus”) and the UI status.
+  Test audible playback on a real device.
+
+“No offline voice installed”
+  Expected on devices without local TTS data. The app must stay usable in text.
+  Install an offline English voice in Android settings if you want speech.
+
+Stockfish missing / engine error
+  The committed native libs are app/src/main/jniLibs/<abi>/libstockfish.so and
+  the net is app/src/main/assets/engine/nnue/nn-1a298aa575a0.nnue.
+  Do not delete them. To rebuild:
+      ANDROID_NDK_HOME=... ./engine/build-stockfish.sh x86_64 arm64-v8a
+  Then re-run engine tests.
+
+GitHub clone/push is large
+  The NNUE net is 94 MB (below GitHub’s 100 MB hard limit, above the 50 MB
+  recommendation). A clone is ~100 MB. If it becomes painful, migrate that one
+  file to Git LFS later, but do not lose the file.
+
+Room schema change crashes on launch
+  Bump @Database(version=...), add a Migration, add it in
+  GMasterDatabase.build(), and test upgrade. Never use fallbackToDestructive-
+  Migration in a shipped build.
+
+Instrumented tests wiped my app data
+  connectedDebugAndroidTest uninstalls the app. Reinstall and re-onboard.
+
+Screen blacks out on the old laptop
+  Hardware/backlight/cable fault, not software. Move the two cables only as a
+  last resort; copy the project and push to GitHub while the screen works.
+
+--------------------------------------------------------------------------------
+10. WHAT WAS DONE ON 2026-12-08
+--------------------------------------------------------------------------------
+- Confirmed local repo clean and in sync with GitHub at 69cdb8e.
+- Created /home/rayyan/AITOOLS/nextlaptop/.
+- Created an offline full-history git bundle:
+      nextlaptop/GMaster.bundle (89 MB)
+- Wrote this handoff, AI_CONTINUE_PROMPT.txt and NEW_LAPTOP_CHECKLIST.txt.
+- (Earlier, 2026-12-07) Initialized git, added .gitignore + root GPL LICENSE,
+  committed the Phase 6 snapshot (29e9a33), created the public GitHub repo,
+  pushed main, added topics, then committed a portability fix (69cdb8e):
+    * removed hardcoded org.gradle.java.home from gradle.properties
+    * made README build steps generic
+    * let engine/build-stockfish.sh derive the NDK from
+      ANDROID_SDK_ROOT/ANDROID_HOME
+- No Phase 7 code was written.
+
+If the laptop survives long enough, re-copy this handoff into
+GMaster/docs/HANDOFF.txt and commit it so it also lives on GitHub.
+
+================================================================================
+END OF HANDOFF
+================================================================================

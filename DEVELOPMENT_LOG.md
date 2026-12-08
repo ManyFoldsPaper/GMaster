@@ -629,3 +629,25 @@ player's level. A fresh install is now gated by a mandatory assessment.
   `phase6-assessment-puzzle.png`, `phase6-assessment-game.png`,
   `phase6-assessment-summary.png`, `phase6-profile.png`,
   `phase6-settings-profile.png`, `phase6-back-blocked.png`.
+
+---
+
+## 2026-12-08 — hardware failure handoff and repository backup
+
+The development laptop has an intermittent hardware/backlight fault (screen goes
+black, the machine keeps running; moving the display cables temporarily restores
+it). Work was stopped before Phase 7 so the project can move to a replacement
+laptop without losing context.
+
+- Confirmed the working tree was clean and `main` matched GitHub at `69cdb8e`.
+- Created `nextlaptop/` next to the project with:
+  - `HANDOFF.txt` — full environment, status, build/test/verify instructions,
+    project map, invariants, Phase 7 next steps and troubleshooting.
+  - `AI_CONTINUE_PROMPT.txt` — paste-in prompt for the next coding session.
+  - `NEW_LAPTOP_CHECKLIST.txt` — one-page setup and baseline checklist.
+  - `GMaster.bundle` — offline `git bundle --all` backup of the full history.
+- Copied the three text files into `docs/` so they also live on GitHub.
+- No app source or Phase 7 work was changed.
+
+Resume by restoring the project on the new laptop, reading `docs/HANDOFF.txt`,
+running the 121 JVM tests, and asking the user before starting Phase 7.

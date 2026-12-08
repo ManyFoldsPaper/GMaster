@@ -1,0 +1,55 @@
+GMaster — new laptop quick checklist
+====================================
+
+Copy (keep .git):
+  AITOOLS/GMaster
+  AITOOLS/nextlaptop
+
+Do not copy (regenerate):
+  GMaster/build, GMaster/app/build, GMaster/.gradle,
+  GMaster/.kotlin, GMaster/local.properties
+
+Install:
+  [ ] JDK 17
+  [ ] Android SDK platform 35
+  [ ] build-tools 34.0.0 and 35.0.0
+  [ ] platform-tools (adb)
+  [ ] emulator + system image android-35 google_apis x86_64
+  [ ] NDK 27.0.12077973 (only if rebuilding Stockfish)
+
+Configure:
+  [ ] echo "sdk.dir=/absolute/path/to/android/sdk" > GMaster/local.properties
+  [ ] export JAVA_HOME=/absolute/path/to/jdk17
+
+Baseline:
+  [ ] cd GMaster
+  [ ] git status --short              # expect clean
+  [ ] git log --oneline -3            # expect 69cdb8e on top
+  [ ] ./gradlew :app:assembleDebug
+  [ ] ./gradlew :app:testDebugUnitTest   # 121 tests, 0 failures
+  [ ] ./gradlew :app:connectedDebugAndroidTest \
+        -Pandroid.testInstrumentationRunnerArguments.class=\
+com.gmaster.app.ui.ChessBoardTest,\
+com.gmaster.app.data.db.GMasterDatabaseTest,\
+com.gmaster.app.engine.StockfishEngineTest   # 9 tests, 0 failures
+
+Install:
+  [ ] adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+  [ ] adb shell am start -n com.gmaster.app.debug/com.gmaster.app.MainActivity
+  [ ] fresh install shows the first-launch assessment
+  [ ] Back is blocked during the assessment
+  [ ] finish it, reach Home, relaunch does not show it again
+  [ ] Settings → Player profile shows the estimate and history
+
+If .git is lost:
+  [ ] git clone https://github.com/ManyFoldsPaper/GMaster.git
+  OR
+  [ ] git clone nextlaptop/GMaster.bundle GMaster
+  [ ] cd GMaster && git remote set-url origin \
+        https://github.com/ManyFoldsPaper/GMaster.git
+
+Before continuing work:
+  [ ] Read ../nextlaptop/HANDOFF.txt
+  [ ] Read PROJECT_PLAN.md (Phase 7 spec)
+  [ ] Read ARCHITECTURE.md and DEVELOPMENT_LOG.md
+  [ ] Ask the user for approval before starting Phase 7
