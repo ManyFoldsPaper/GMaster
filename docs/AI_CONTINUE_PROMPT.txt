@@ -13,11 +13,12 @@ START BY READING, IN THIS ORDER
   6. README.md
 
 CURRENT STATE
-  Phases 1–6 are complete. Phase 7 (puzzles) has NOT been started.
-  Version 0.6.0-phase6, versionCode 6.
+  Phases 1–7 are complete and verified. Phase 7 (puzzles) awaits user
+  acceptance. Phase 8 (Learn curriculum) has NOT been started.
+  Version 0.7.0-phase7, versionCode 7.
   GitHub: https://github.com/ManyFoldsPaper/GMaster
   Expected HEAD before new work:
-    69cdb8e46e9c84d09e90cb52e9baa39c59d866e5
+    a6ceab635a5cc98d46cb1ad1028690e3796a9cec
 
 FIRST ACTIONS
   1. Run: git status --short
@@ -28,11 +29,12 @@ FIRST ACTIONS
        export JAVA_HOME=<jdk17>
        ./gradlew :app:assembleDebug
        ./gradlew :app:testDebugUnitTest
-     Expected: BUILD SUCCESSFUL and 121 JVM tests, 0 failures.
+     Expected: BUILD SUCCESSFUL and 142 JVM tests, 0 failures.
   4. Only if an emulator/device is available, install the APK and confirm the
-     Phase 6 first-launch assessment gate still works.
-  5. Report the baseline to the user and ask whether to begin Phase 7.
-     Do not start Phase 7 without explicit approval.
+     Phase 6 assessment gate and the Phase 7 puzzle dashboard still work.
+  5. Report the baseline to the user and ask whether Phase 7 is accepted and
+     whether to begin Phase 8.
+     Do not start Phase 8 without explicit approval.
 
 WORKING RULES (do not relax these)
   - Work in strict phases. Stop for approval after each phase.
@@ -52,24 +54,26 @@ WORKING RULES (do not relax these)
   - Verify UI work on the emulator/device with screenshots. “Testing must be
     visible on desktop.”
   - Run the full JVM suite after changes. Before declaring a phase complete,
-    run the 9-test instrumented suite:
+    run the 13-test instrumented suite:
        ./gradlew :app:connectedDebugAndroidTest \
          -Pandroid.testInstrumentationRunnerArguments.class=\
 com.gmaster.app.ui.ChessBoardTest,\
 com.gmaster.app.data.db.GMasterDatabaseTest,\
-com.gmaster.app.engine.StockfishEngineTest
+com.gmaster.app.engine.StockfishEngineTest,\
+com.gmaster.app.engine.PuzzleSeedTest
     Note: this uninstalls the app and clears its data; reinstall afterwards.
   - Update README.md, PROJECT_PLAN.md, TODO.md, ARCHITECTURE.md and
     DEVELOPMENT_LOG.md for every phase.
   - Commit and push after the user accepts a phase (unless they ask otherwise).
   - Be honest about limitations and unverified behaviour.
 
-NEXT PHASE: PHASE 7 — PUZZLES AND PUZZLE DATABASE
+NEXT PHASE: PHASE 8 — LEARN CURRICULUM
   Read the exact deliverable and acceptance criteria in PROJECT_PLAN.md.
-  High-level: verified offline puzzle import pipeline (planned Lichess CC0
-  data), Room tables + compressed seed, puzzle player with hints/explanations/
-  retry/coach rotation, progress/streaks/spaced repetition, and tests proving
-  no illegal or unsolvable puzzle ships.
+  High-level: four courses with ordered, prerequisite-gated lessons; lesson
+  player reusing the board and rules engine; explanation, interactive FEN
+  positions, guided moves, exercises and knowledge checks; coach-voiced
+  commentary; persisted completion and next-lesson recommendations. All
+  content offline, versioned and testable.
 
 If the user asks for something outside the current phase, clarify scope before
 making large changes. Keep the user’s usage limits in mind: prefer bounded,

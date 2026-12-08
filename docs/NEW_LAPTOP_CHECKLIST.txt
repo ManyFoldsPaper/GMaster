@@ -24,14 +24,15 @@ Configure:
 Baseline:
   [ ] cd GMaster
   [ ] git status --short              # expect clean
-  [ ] git log --oneline -3            # expect 69cdb8e on top
+  [ ] git log --oneline -3            # expect a6ceab6 on top
   [ ] ./gradlew :app:assembleDebug
-  [ ] ./gradlew :app:testDebugUnitTest   # 121 tests, 0 failures
+  [ ] ./gradlew :app:testDebugUnitTest   # 142 tests, 0 failures
   [ ] ./gradlew :app:connectedDebugAndroidTest \
         -Pandroid.testInstrumentationRunnerArguments.class=\
 com.gmaster.app.ui.ChessBoardTest,\
 com.gmaster.app.data.db.GMasterDatabaseTest,\
-com.gmaster.app.engine.StockfishEngineTest   # 9 tests, 0 failures
+com.gmaster.app.engine.StockfishEngineTest,\
+com.gmaster.app.engine.PuzzleSeedTest   # 13 tests, 0 failures
 
 Install:
   [ ] adb install -r -t app/build/outputs/apk/debug/app-debug.apk
@@ -40,6 +41,8 @@ Install:
   [ ] Back is blocked during the assessment
   [ ] finish it, reach Home, relaunch does not show it again
   [ ] Settings → Player profile shows the estimate and history
+  [ ] Puzzles tab loads 240 puzzles; open one, use Hint, then Retry
+  [ ] solve a puzzle; the rating and solved count update and survive relaunch
 
 If .git is lost:
   [ ] git clone https://github.com/ManyFoldsPaper/GMaster.git
@@ -50,6 +53,6 @@ If .git is lost:
 
 Before continuing work:
   [ ] Read ../nextlaptop/HANDOFF.txt
-  [ ] Read PROJECT_PLAN.md (Phase 7 spec)
+  [ ] Read PROJECT_PLAN.md (Phase 8 spec)
   [ ] Read ARCHITECTURE.md and DEVELOPMENT_LOG.md
-  [ ] Ask the user for approval before starting Phase 7
+  [ ] Confirm Phase 7 is accepted, then ask before starting Phase 8
