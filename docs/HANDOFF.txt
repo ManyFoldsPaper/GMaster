@@ -129,7 +129,12 @@ Check the local repo is clean and matches GitHub:
     git log --oneline -3
     git ls-remote origin refs/heads/main
 
-Expected HEAD: 69cdb8e46e9c84d09e90cb52e9baa39c59d866e5
+The tip of main advances as documentation commits are added. Compare your
+local HEAD with the remote instead of trusting a hardcoded hash:
+    git rev-parse HEAD
+    git ls-remote origin refs/heads/main
+Those two must match. The nearest feature baseline was 69cdb8e (Phase 6 +
+portability); commits after it are handoff documentation only.
 
 If the local .git survived, nothing else is needed. If it did not, restore from
 the bundle (section 0) or clone from GitHub:
