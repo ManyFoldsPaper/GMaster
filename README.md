@@ -101,6 +101,13 @@ It does not and cannot guarantee a specific rating gain in two months. Progress 
 on practice time, consistency, and the player. All estimates shown in the app are
 *estimated playing strength*, not official FIDE ratings.
 
+## Download
+
+The latest milestone build and full source archive are published under
+[GitHub Releases](https://github.com/ManyFoldsPaper/GMaster/releases). The
+`v0.7.0-phase7` release contains an installable APK (signed with the Android
+debug key for testing), the complete source zip, and SHA-256 checksums.
+
 ## Documentation
 
 | File | Contents |

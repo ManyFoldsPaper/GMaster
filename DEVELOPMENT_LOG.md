@@ -721,3 +721,18 @@ running the 121 JVM tests, and asking the user before starting Phase 7.
 
 The optional pack-import/update mechanism was deferred. The bundled catalogue is
 complete and fully offline; no runtime network use was added.
+
+### GitHub release
+
+- Tagged the verified baseline as `v0.7.0-phase7` and published
+  https://github.com/ManyFoldsPaper/GMaster/releases/tag/v0.7.0-phase7.
+- Attached an installable signed APK, a complete source archive and SHA-256
+  checksums:
+  - `GMaster-0.7.0-phase7.apk` — release build (`com.gmaster.app`), signed with
+    the local Android debug key for testing. Release-key handling remains Phase 15.
+  - `GMaster-0.7.0-phase7-source.zip` — all tracked source at the tag.
+  - `SHA256SUMS.txt`.
+- Verified the published APK installs and launches on the API 35 emulator. The
+  first-launch assessment gate is shown, confirming the release manifest and
+  assets load correctly. The Phase 7 UI itself was verified in the debug build;
+  both builds share the same code and assets.
