@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gmaster.app.domain.model.CoachId
@@ -41,6 +42,8 @@ data class UserSettings(
     val assessmentElo: Int = 0,
     val assessmentLow: Int = 0,
     val assessmentHigh: Int = 0,
+    /** Local puzzle rating, updated after every attempt. */
+    val puzzleRating: Int = 800,
 )
 
 /**
@@ -90,6 +93,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setVoiceRate(rate: Float) {
         dataStore.edit { it[Keys.VOICE_RATE] = rate.coerceIn(0.5f, 2f) }
+    }
+
+    suspend fun setPuzzleRating(rating: Int) {
+        dataStore.edit { it[Keys.PUZZLE_RATING] = rating.coerceIn(400, 2800) }
     }
 
     suspend fun setPlayerName(name: String) {
@@ -143,6 +150,7 @@ class SettingsRepository(context: Context) {
         assessmentElo = this[Keys.ASSESSMENT_ELO] ?: 0,
         assessmentLow = this[Keys.ASSESSMENT_LOW] ?: 0,
         assessmentHigh = this[Keys.ASSESSMENT_HIGH] ?: 0,
+        puzzleRating = (this[Keys.PUZZLE_RATING] ?: 800).coerceIn(400, 2800),
     )
 
     private inline fun <reified T : Enum<T>> enumOrDefault(
@@ -172,5 +180,6 @@ class SettingsRepository(context: Context) {
         val ASSESSMENT_HIGH = androidx.datastore.preferences.core.intPreferencesKey(
             "assessment_high",
         )
+        val PUZZLE_RATING = intPreferencesKey("puzzle_rating")
     }
 }

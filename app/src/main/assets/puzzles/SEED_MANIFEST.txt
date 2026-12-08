@@ -1,0 +1,29 @@
+GMaster bundled puzzle seed
+===========================
+
+Generated: 2026-12-08T13:04:37+00:00
+Source: Lichess puzzle database snapshot via SchachKenner 9k CC0 sample
+Original data: Lichess puzzle database (CC0), database.lichess.org/#puzzles
+Selection: 5 puzzles per rating band (600-1199, 1200-1699, 1700-2499)
+           per motif where available; deterministic ordering.
+Total puzzles: 240
+Rating range: 600-2209
+Line validation: python-chess replay (all legal, mate categories end in mate)
+Stockfish validation: PASS (solution is best or within 80 cp of best at depth 12)
+
+  mateIn1              15
+  mateIn2              15
+  mateIn3              15
+  fork                 15
+  pin                  15
+  skewer               15
+  discoveredAttack     15
+  deflection           15
+  capturingDefender    15
+  sacrifice            15
+  defensiveMove        15
+  endgame              15
+  quietMove            15
+  opening              15
+  veryLong             15
+  master               15

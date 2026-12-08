@@ -92,6 +92,7 @@ fun GMasterApp(container: AppContainer) {
     )
     val settingsState by settingsViewModel.settings.collectAsStateWithLifecycle()
     val gameCount by progressViewModel.gameCount.collectAsStateWithLifecycle()
+    val puzzleSolved by progressViewModel.puzzleSolved.collectAsStateWithLifecycle()
 
     // Match the launch splash while the saved theme loads, rather than flashing the
     // default theme for a frame or two on slower devices.
@@ -207,6 +208,7 @@ fun GMasterApp(container: AppContainer) {
                         HomeScreen(
                             onNavigate = navigate,
                             gameCount = gameCount,
+                            puzzleSolved = puzzleSolved,
                         )
                     }
                     composable(Destination.PLAY.route) {
@@ -227,7 +229,7 @@ fun GMasterApp(container: AppContainer) {
                         )
                     }
                     composable(Destination.PUZZLES.route) {
-                        PuzzlesScreen()
+                        PuzzlesScreen(container = container)
                     }
                     composable(Destination.LEARN.route) {
                         LearnScreen()
@@ -318,7 +320,7 @@ private fun GmTopBar(
                     )
                     if (current == Destination.HOME && !isGame) {
                         Text(
-                            text = "Offline chess training · Phase 6",
+                            text = "Offline chess training · Phase 7",
                             style = MaterialTheme.typography.labelSmall,
                             color = gm.topBarSubtitleColor,
                         )

@@ -1,0 +1,26 @@
+GMaster bundled puzzle seed
+===========================
+
+The file gmaster_puzzles.dat contains 240 chess puzzles derived from the
+Lichess puzzle database.
+
+Source:
+  https://database.lichess.org/#puzzles
+  Lichess database exports are released under the Creative Commons CC0 1.0
+  Universal public-domain dedication. Redistribution is explicitly allowed.
+
+Snapshot used for this seed:
+  9,000-puzzle easy/medium/hard CC0 sample published by SchachKenner
+  https://github.com/BucciMobile/SchachKenner/tree/main/data/puzzles
+  (built from the Lichess puzzle export; retrieved 2026-12)
+
+Selection and validation:
+  * 5 puzzles per rating band (600-1199, 1200-1699, 1700-2499) per motif.
+  * Every line replayed with python-chess on import.
+  * Every solution confirmed with Stockfish 19 at depth 12.
+  * Every shipped line is re-validated by the app's own 0x88 engine in
+    PuzzleSeedValidationTest.
+
+The puzzles are data, not code, and remain CC0. GMaster itself is
+GPL-3.0-or-later. See tools/import_lichess_puzzles.py and
+assets/puzzles/SEED_MANIFEST.txt for regeneration details.

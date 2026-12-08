@@ -58,6 +58,7 @@ import kotlin.math.abs
 fun HomeScreen(
     onNavigate: (Destination) -> Unit,
     gameCount: Int,
+    puzzleSolved: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val gmColors = LocalGMasterColors.current
@@ -107,7 +108,7 @@ fun HomeScreen(
                         color = gmColors.onHero.copy(alpha = 0.18f),
                     ) {
                         Text(
-                            text = "PHASE 6 · MEASURED START",
+                            text = "PHASE 7 · VERIFIED TACTICS",
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = gmColors.onHero,
@@ -175,7 +176,7 @@ fun HomeScreen(
                 QuickActionCard(
                     icon = Icons.Outlined.Extension,
                     title = "Puzzles",
-                    subtitle = "Tactics soon",
+                    subtitle = "240 verified",
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate(Destination.PUZZLES) },
                 )
@@ -247,8 +248,8 @@ fun HomeScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricTile(
                         label = "Puzzles solved",
-                        value = "—",
-                        note = "Puzzles in Phase 7",
+                        value = puzzleSolved.toString(),
+                        note = "Verified attempts",
                         modifier = Modifier.weight(1f),
                     )
                     MetricTile(

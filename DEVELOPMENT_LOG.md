@@ -651,3 +651,73 @@ laptop without losing context.
 
 Resume by restoring the project on the new laptop, reading `docs/HANDOFF.txt`,
 running the 121 JVM tests, and asking the user before starting Phase 7.
+
+---
+
+## 2026-12-08 — Phase 7: verified puzzles, progress and spaced repetition
+
+### Data pipeline
+
+- Wrote `tools/import_lichess_puzzles.py`. It reads the CC0 Lichess puzzle snapshot
+  (via the 9,000-puzzle SchachKenner easy/medium/hard sample), maps Lichess themes to
+  the 16 app motifs, and samples five puzzles per rating band
+  (600–1199, 1200–1699, 1700–2499) per motif.
+- Every candidate line is replayed with python-chess; mate motifs must end in mate.
+  Each solution is then searched with a host-built Stockfish 19 at depth 12 and kept
+  only if the stored move is best or within 80 cp, with mate scores accepted.
+- Result: **240 puzzles, 15 per motif, ratings 600–2209, 0 Stockfish failures**.
+  Shipped as a 14 KiB gzip seed at `app/src/main/assets/puzzles/gmaster_puzzles.dat`
+  with `SEED_MANIFEST.txt` and a CC0 `LICENSE.txt`.
+- The full 311 MB Lichess `.zst` was not used: it downloaded at ~10 KB/s here. The 9k
+  sample covers every motif and the importer can rebuild a larger set when bandwidth
+  allows.
+
+### Implementation
+
+- Domain (`domain/puzzle`): `PuzzleModels.kt` (categories, robust CSV seed parser,
+  `PuzzleSession` with legal-move validation, alternative-mate acceptance, stored
+  opponent replies, two hints, reveal/reset), `PuzzleProgress.kt` (Elo update against
+  puzzle rating, Leitner intervals `[0,1,3,7,14,30,60]` days, streak, recommender,
+  stats), `PuzzleCoach.kt` (five voices plus factual explanation of the solution).
+- Persistence: Room **v3** adds `puzzle`, `puzzle_attempt`, `puzzle_progress` with
+  `MIGRATION_2_3`; `PuzzleRepository` seeds the asset idempotently and writes attempts
+  and progress transactionally. DataStore stores `puzzle_rating`.
+- ViewModel: `PuzzleViewModel` combines catalogue/attempt/progress/rating into a
+  dashboard, drives the play state machine, and records rating and spacing exactly once
+  per result.
+- UI: replaced the placeholder with a real dashboard (rating, solved, streak, due,
+  motif filters, recommendation, per-motif progress, Continue) and player (fixed board,
+  objective, move input, hint/retry/solution, coach feedback, result sheet, promotion
+  dialog, back handling). Home now shows the solved count and points at Phase 7.
+
+### Fixes found during verification
+
+- APK packaging transparently gunzips assets named `*.gz`; the seed was renamed to
+  `gmaster_puzzles.dat` so the gzip stream arrives intact.
+- The on-device Stockfish sample initially ran at depth 10 and failed the very-long
+  `04nDo` line. Host analysis showed the solution is a mate-in-4 only at depth 14; the
+  device test now uses depth 14 / 3 s. The shipped line is correct.
+- The v2→v3 migration test insert initially omitted the pre-existing NOT NULL
+  `analysisState` column; the fixture now supplies it, and the migration preserves
+  `game_record` rows while creating all three puzzle tables.
+
+### Verification
+
+- `:app:testDebugUnitTest`: **142 tests, 0 failures** (was 121). New coverage replays
+  every packaged puzzle on the 0x88 engine, checks all 16 categories and unique ids,
+  mate endings, solver alternation, session behaviour, rating, spacing, streaks,
+  recommender, stats and seed parsing.
+- Instrumented: **13 tests, 0 failures** — `ChessBoardTest`, `GMasterDatabaseTest`
+  (including v2→v3 migration and puzzle DAO), `StockfishEngineTest`, and
+  `PuzzleSeedTest` (packaged seed replay plus Stockfish confirmation per motif).
+- Emulator (720×1280, API 35): dashboard loads 240 puzzles; recommendation opens a
+  puzzle; hint, wrong-move feedback, solution reveal, retry and a real solve all work;
+  a solved puzzle updates the rating/attempt record and the dashboard after relaunch.
+- Screenshots: `artifacts/screenshots/phase7-01-dashboard.png`,
+  `phase7-02-play.png`, `phase7-03-solved.png`, `phase7-04-categories.png`.
+- Version bumped to `0.7.0-phase7` (versionCode 7).
+
+### Scope note
+
+The optional pack-import/update mechanism was deferred. The bundled catalogue is
+complete and fully offline; no runtime network use was added.

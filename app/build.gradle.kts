@@ -13,8 +13,8 @@ android {
         applicationId = "com.gmaster.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.6.0-phase6"
+        versionCode = 7
+        versionName = "0.7.0-phase7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -67,6 +67,11 @@ android {
         unitTests {
             isIncludeAndroidResources = true
         }
+    }
+
+    sourceSets {
+        // MigrationTestHelper reads the exported Room schemas from test assets.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
 }
 

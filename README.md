@@ -5,10 +5,24 @@ local Stockfish engine, five distinct coaches, structured lessons, verified puzz
 post-game analysis, adaptive training, and coach-versus-coach battles. Everything that
 matters works without an internet connection.
 
-> **Project status: Phase 6 complete — first launch now measures your strength with
-> verified tactics and two short engine games, then keeps every estimate in your profile.**
+> **Project status: Phase 7 complete — 240 verified offline puzzles with coaching,
+> rating, streaks and spaced repetition now sit alongside the Phase 6 assessment and
+> Stockfish play.**
 
-## What works now (Phase 6)
+## What works now (Phase 7)
+
+- **Verified puzzle trainer** — 240 tactical puzzles across 16 motifs (mate in 1/2/3,
+  fork, pin, skewer, discovered attack, deflection, removing the defender, sacrifice,
+  defence, endgame, quiet move, opening, long calculation, master level). The bundled
+  CC0 Lichess seed is imported offline, every line is replayed on the app's own 0x88
+  engine in the test suite, and the import pipeline additionally confirms solutions
+  with Stockfish. The player shows the objective and side to move, validates moves,
+  accepts alternative mates, offers two escalating hints, retry, solution reveal and a
+  factual explanation, rotating all five coach voices.
+- **Honest progress** — a local puzzle rating (Elo against the puzzle's Lichess rating,
+  reduced by hints), attempt history, daily streak, due-review queue with Leitner-style
+  spacing, per-motif progress, and a recommender that prefers due reviews then puzzles
+  near your rating. All of it is stored in Room and DataStore and survives relaunch.
 
 - **Five coaches** with distinct voices, profiles, and persisted selection. Each move is
   explained from board facts (development, centre control, attacks, castling, captures),
@@ -70,8 +84,7 @@ matters works without an internet connection.
   **Tabeen**, **Matthew**, **ManyFolds**, **Radit**, and **Ira**.
 - A mandatory first-launch assessment that estimates playing strength from several
   positions and actual games — never from a single move.
-- Verified offline puzzles, a full Learn curriculum, personalized lessons, adaptive
-  training, and Coach Battles.
+- A full Learn curriculum, personalized lessons, adaptive training, and Coach Battles.
 - Four genuinely different themes — Chess.com Default, Material 3 Expressive,
   Android 4/Holo, and Windows 7 Aero — each restyling the whole app, not just the board,
   and each matching its reference look: dark charcoal Chess.com chrome, a pastel

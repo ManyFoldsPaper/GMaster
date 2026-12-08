@@ -1,7 +1,7 @@
 # GMaster — Architecture
 
-Status: **Phase 3 implemented (real Stockfish 19 opponent, evaluation, difficulty ladder)**
-Last updated: 2026-12-06
+Status: **Phase 7 implemented (verified offline puzzles, progress and spaced repetition)**
+Last updated: 2026-12-08
 
 This document describes the architecture and the decisions actually implemented so far.
 Future sections remain a working design, not a claim that every feature exists. Phase 3
@@ -349,7 +349,7 @@ Keys: theme, tablet mode, default coach, default timer, board palette, piece set
 voice enabled/volume/speed, last assessment completion, onboarding version, sound,
 haptics, analysis budget. DataStore is the source for UI settings; Room stores records.
 
-### Room schema (current: v2)
+### Room schema (current: v3)
 
 Only the tables below exist today; the wider list is the planned target.
 
@@ -361,8 +361,9 @@ Only the tables below exist today; the wider list is the planned target.
 | `assessment_record` | id, completedAt, estimateElo, lowElo, highElo, puzzleCorrect, puzzleTotal, gameScoreTenths, durationMs, mode | Assessment audit |
 | `game_move` | id, gameId, ply, san, uci, fenAfter, clockMs, evalCp, mateIn, classification, bestUci, cpLoss | Per-move analysis |
 | `game_analysis` | id, gameId, engineName, depth, accuracyWhite, accuracyBlack, summaryJson | Analysis result |
-| `puzzle` | id, source, sourceId, fen, solutionUci, rating, themesCsv, popularity | Verified puzzles |
-| `puzzle_attempt` | id, puzzleId, attemptedAt, solved, movesPlayed, hintsUsed, timeMs | Puzzle progress |
+| `puzzle` | id, fen, moves, rating, category, themes, san, setupSan, solver | Verified puzzle catalogue (seeded from asset) |
+| `puzzle_attempt` | id, puzzleId, category, puzzleRating, attemptedAt, solved, hintsUsed, elapsedMs, ratingAfter | Every puzzle attempt and rating change |
+| `puzzle_progress` | puzzleId, dueAt, intervalIndex, attempts, lapses, lastSolved, lastAttemptAt | Spaced-repetition queue |
 | `course` | id, title, level, orderIndex | Curriculum |
 | `lesson` | id, courseId, title, orderIndex, contentJson | Lesson content |
 | `lesson_progress` | lessonId, status, score, completedAt | Learning progress |
@@ -371,10 +372,18 @@ Only the tables below exist today; the wider list is the planned target.
 | `coach_battle` | id, whiteCoach, blackCoach, elo, result, pgn, createdAt | Battles |
 | `engine_log` | id, createdAt, engineVersion, command, summary | Debug/audit (bounded) |
 
-Indices on foreign keys and `(playedAt)`, `(puzzleId, attemptedAt)`, `(tag)`.
-Migrations are explicit and tested; `exportSchema = true`. Seeds (puzzles, courses)
-are imported transactionally from versioned assets, with a `seed_version` row so
-updates do not duplicate data.
+Indices on foreign keys, `(playedAt)`, `(puzzle_attempt.attemptedAt)`,
+`(puzzle_attempt.puzzleId)`, `(puzzle_progress.dueAt)` and `(tag)`.
+Migrations are explicit and tested; `exportSchema = true`. Schema v3 adds the three
+puzzle tables via `MIGRATION_2_3`, verified by `GMasterDatabaseTest`.
+
+Puzzles are loaded from `assets/puzzles/gmaster_puzzles.dat` (gzip CSV). The seed is
+idempotent: `PuzzleRepository.ensureSeeded()` compares the stored row count and inserts
+the parsed catalogue in one transaction. The in-app 0x88 engine is the runtime authority
+for legality; `PuzzleSeedValidationTest` replays the exact packaged asset on the JVM and
+`PuzzleSeedTest` repeats it on-device, where Stockfish also confirms one puzzle per
+motif. The `.dat` extension is deliberate: APK packaging transparently gunzips `.gz`
+assets, which would break the gzip reader.
 
 ### Data flow examples
 
