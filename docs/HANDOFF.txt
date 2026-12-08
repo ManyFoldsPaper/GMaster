@@ -11,12 +11,12 @@ This file is for the next laptop. The old laptop is failing (screen/backlight
 hardware fault), so treat GitHub as the source of truth and this folder as an
 offline backup.
 
-Current pushed commit:
+Baseline commit at handoff:
   69cdb8e46e9c84d09e90cb52e9baa39c59d866e5
   "Make JDK, SDK and NDK configuration portable"
 
-Older commit:
-  29e9a33  "GMaster Phase 6: offline chess training app"
+The tip of main also contains the handoff-docs commit(s) after that baseline.
+Check the real tip with:  git log --oneline -3
 
 Status: Phase 6 is complete and verified. Phase 7 has NOT been started.
 
@@ -475,10 +475,9 @@ Screen blacks out on the old laptop
     * made README build steps generic
     * let engine/build-stockfish.sh derive the NDK from
       ANDROID_SDK_ROOT/ANDROID_HOME
+- Committed the handoff docs into GMaster/docs/ (commit 2a54242 or later) and
+  pushed them to GitHub, then regenerated GMaster.bundle from the final tip.
 - No Phase 7 code was written.
-
-If the laptop survives long enough, re-copy this handoff into
-GMaster/docs/HANDOFF.txt and commit it so it also lives on GitHub.
 
 ================================================================================
 END OF HANDOFF
