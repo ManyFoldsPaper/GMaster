@@ -1,0 +1,10 @@
+Staunty chess piece set
+=======================
+
+Author: sadsnake1
+Source: Lichess (lichess-org/lila, public/piece/staunty)
+License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+         https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+The artwork is bundled unmodified as PNG renders for this non-commercial project.
+GMaster is not affiliated with Lichess or Chess.com.

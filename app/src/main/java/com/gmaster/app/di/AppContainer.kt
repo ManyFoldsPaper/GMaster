@@ -1,12 +1,13 @@
 package com.gmaster.app.di
 
 import android.content.Context
+import com.gmaster.app.data.audio.SoundEffects
 import com.gmaster.app.data.db.GMasterDatabase
 import com.gmaster.app.data.engine.EngineRepository
 import com.gmaster.app.data.db.GameRecordDao
 import com.gmaster.app.data.prefs.SettingsRepository
 import com.gmaster.app.data.puzzle.PuzzleRepository
-import com.gmaster.app.data.voice.AndroidTtsVoice
+import com.gmaster.app.data.voice.NeuralCoachVoice
 import com.gmaster.app.domain.coach.CoachVoice
 
 /**
@@ -29,6 +30,12 @@ class AppContainer(context: Context) {
     /** One engine process for the whole app, shared by analysis and opponent play. */
     val engineRepository: EngineRepository by lazy { EngineRepository(appContext) }
 
-    /** One TextToSpeech session; created lazily so startup stays cheap. */
-    val coachVoice: CoachVoice by lazy { AndroidTtsVoice(appContext) }
+    /**
+     * Five bundled neural coach voices. Loading the model happens on a background
+     * dispatcher; the first screen is never blocked by it.
+     */
+    val coachVoice: CoachVoice by lazy { NeuralCoachVoice(appContext) }
+
+    /** One SoundPool for UI, board and result cues. */
+    val soundEffects: SoundEffects by lazy { SoundEffects(appContext) }
 }

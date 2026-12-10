@@ -736,3 +736,81 @@ complete and fully offline; no runtime network use was added.
   first-launch assessment gate is shown, confirming the release manifest and
   assets load correctly. The Phase 7 UI itself was verified in the debug build;
   both builds share the same code and assets.
+
+## 2026-12-10 — Phase 7b: real-device feedback pass
+
+### Objectives
+
+Address the feedback from the first real-device build without starting Phase 8:
+audible UI feedback, a more finished look, five genuinely different coach voices,
+a choice of colour against Stockfish, and chess.com-quality piece artwork.
+
+### Implemented
+
+- **Sound effects.** Added `SoundEffects`, a single `SoundPool` with eight generated
+  PCM cues in `res/raw` (`tap`, `move`, `capture`, `check`, `success`, `error`,
+  `tick`, `start`). The tap cue is a short mechanical click. Navigation, settings
+  toggles, board moves, captures, checks, puzzle actions and results are wired to
+  the appropriate cue. A new Sound effects section exposes enable, volume and
+  haptics; all three preferences persist in DataStore.
+- **UI polish.** Reworked Home, Play, Puzzles and Settings around the four existing
+  themes: branded top bar, stronger hero card, live strength/puzzle/solved metrics,
+  consistent bottom navigation, cleaner cards and spacing. Removed stale phase labels
+  from user-facing screens; About now reports the actual version.
+- **Player side.** `UserSettings.playerSide` stores White or Black. Play shows a
+  side selector, the engine always takes the opposite side, the board opens from
+  the player's view and labels follow the choice. This also fixed a real bug: the
+  board's `enabled` flag was hardcoded to White, so a Black player could not move,
+  and the status row hardcoded “Stockfish to move”.
+- **Neural coach voices.** Removed the device `TextToSpeech` implementation. The app
+  now ships a compact multi-speaker VITS model (Piper `libritts_r`, int8, 904
+  speakers) and runs it through sherpa-onnx v1.12.14 entirely on-device. Each coach
+  maps to a different speaker selected by measured median F0 — Tabeen 20 (~242 Hz),
+  Matthew 380 (~104 Hz), ManyFolds 200 (~123 Hz), Radit 620 (~164 Hz), Ira 240
+  (~173 Hz) — on top of the existing pitch/rate profile. `NeuralCoachVoice` requests
+  audio focus, streams to `AudioTrack`, cancels stale utterances by generation and
+  reports the status shown in Settings.
+- **Piece artwork.** Replaced Unicode glyphs with bundled Staunty SVG/PNG artwork
+  rendered at 384 px into `drawable-nodpi`, used by the board, promotion dialog and
+  captured-piece strips. Attribution is in Settings/About (CC BY-NC-SA 4.0).
+- **Offline packaging.** Added native sherpa/onnxruntime libraries for `arm64-v8a`
+  and `x86_64`, kept `model.onnx` uncompressed, and retained the real Stockfish
+  engine. No network permission was added.
+
+### Bugs found and fixed
+
+- sherpa-onnx cannot read the espeak-ng data directory from APK assets; it aborts
+  with `SIGABRT` after warning that the data must be on external storage. The model
+  and tokens load from assets, but `data_dir` must be a real path. `NeuralCoachVoice`
+  now extracts the bundled data into `filesDir/espeak-ng-data` once per data version
+  before constructing the engine.
+- The first packaging of espeak-ng data was 19 MB (all languages). It was trimmed to
+  the English subset needed by the English Piper model (1.3 MB), which also cut the
+  APK and first-launch extraction time.
+
+### Verification
+
+- `:app:assembleDebug`: **BUILD SUCCESSFUL**, version `0.8.0-debug (8)`.
+- `:app:testDebugUnitTest`: **BUILD SUCCESSFUL**, 0 failures.
+- Emulator (720×1280, API 35), debug package:
+  - Engine log: `Neural voice ready: 904 speakers`; Settings shows
+    “Neural voices ready — 5 coach characters”.
+  - All five previews generated at 22.05 kHz with distinct speaker ids
+    (20, 380, 200, 620, 240); each requested audio focus and played to completion.
+  - An in-game Tabeen line generated 80,384 samples (~3.6 s) and played after a real
+    Black move.
+  - Black vs Stockfish: board flipped, White/Stockfish and Black/you labels correct,
+    e7 selected with e5/e6 targets, e5 played, Stockfish replied Nc3, status returned
+    to “Black to move”, coach review shown in red for the mistake.
+  - White is now the restored default; Tablet Mode is off; theme is Chess.com Default.
+  - Screenshots refreshed in `artifacts/screenshots/phase7b-01-home.png` through
+    `phase7b-10-moved.png`.
+
+### Scope note
+
+Phase 8 was deliberately not started. The next phase remains blocked on acceptance
+of this pass.
+
+### Next phase
+
+Collect user acceptance on the 0.8.0 build, then begin Phase 8 from the roadmap.

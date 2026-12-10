@@ -1,0 +1,11 @@
+Bundled coach voice model
+=========================
+
+Model: Piper VITS (libritts_r), int8, 904 speakers
+Dataset: LibriTTS-R, licensed CC BY 4.0
+         https://www.openslr.org/141/
+Runtime: sherpa-onnx, Apache License 2.0
+         https://github.com/k2-fsa/sherpa-onnx
+
+The model and espeak-ng pronunciation data are bundled for fully offline speech
+synthesis. Nothing is sent off the device and no network permission is used.

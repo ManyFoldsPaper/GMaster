@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,70 +36,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.gmaster.app.domain.chess.Move
 import com.gmaster.app.domain.chess.Pieces
 import com.gmaster.app.domain.chess.Side
 import com.gmaster.app.domain.chess.Sq
 import com.gmaster.app.ui.theme.GMasterColors
 import com.gmaster.app.ui.theme.LocalGMasterColors
-
-/** Solid Unicode glyphs shared by the board, capture strips and promotion dialog. */
-object PieceGlyphs {
-    fun of(type: Int): String = when (type) {
-        Pieces.PAWN -> "\u265F"
-        Pieces.KNIGHT -> "\u265E"
-        Pieces.BISHOP -> "\u265D"
-        Pieces.ROOK -> "\u265C"
-        Pieces.QUEEN -> "\u265B"
-        Pieces.KING -> "\u265A"
-        else -> ""
-    }
-
-    fun fillColor(side: Side): Color =
-        if (side == Side.WHITE) Color(0xFFFFFFFF) else Color(0xFF1B1A17)
-
-    fun outlineColor(side: Side): Color =
-        if (side == Side.WHITE) Color(0xFF23211D) else Color(0xFFFFFFFF)
-}
-
-/**
- * A single chess piece rendered with a solid fill and a contrast halo.
- *
- * The halo is produced by stamping the glyph around the centre in the outline
- * colour. Relying on `TextStyle.drawStyle = Stroke` proved unreliable across
- * font fallbacks (it rendered as a hollow outline), so we build the rim
- * ourselves and then paint an opaque glyph on top.
- */
-@Composable
-fun PieceGlyph(
-    type: Int,
-    side: Side,
-    fontSize: TextUnit,
-    modifier: Modifier = Modifier,
-) {
-    val glyph = PieceGlyphs.of(type)
-    if (glyph.isEmpty()) return
-    val fill = PieceGlyphs.fillColor(side)
-    val outline = PieceGlyphs.outlineColor(side)
-    val base = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = fontSize,
-    )
-    Box(modifier, contentAlignment = Alignment.Center) {
-        // A slightly larger copy of the glyph acts as the outline. Two text
-        // draws are far cheaper than stamping a halo around the shape.
-        Text(
-            text = glyph,
-            style = base.copy(
-                color = outline,
-                fontSize = (fontSize.value * 1.16f).sp,
-            ),
-        )
-        Text(text = glyph, style = base.copy(color = fill))
-    }
-}
+import kotlin.math.roundToInt
 
 /**
  * Interactive 0x88 chessboard supporting tap-to-move and drag-and-drop.
@@ -124,6 +71,7 @@ fun ChessBoard(
         fontSize = 10.sp,
     )
     val boardColors = LocalGMasterColors.current
+    val sprites = rememberPieceSprites()
     var dragFrom by remember { mutableStateOf(Sq.NONE) }
     var dragPoint by remember { mutableStateOf(Offset.Zero) }
     var dragging by remember { mutableStateOf(false) }
@@ -257,6 +205,7 @@ fun ChessBoard(
                         measurer = measurer,
                         coordinateStyle = coordinateStyle,
                         boardColors = boardColors,
+                        sprites = sprites,
                     )
                 }
                 onDrawBehind {
@@ -273,8 +222,8 @@ fun ChessBoard(
                                 geometry.origin, geometry.cell, move.to, orientation,
                             )
                             drawPiece(
-                                measurer = measurer,
-                                glyph = PieceGlyphs.of(Pieces.type(piece)),
+                                sprites = sprites,
+                                type = Pieces.type(piece),
                                 side = side,
                                 center = lerp(start, end, progress),
                                 cell = geometry.cell,
@@ -286,8 +235,8 @@ fun ChessBoard(
                         val side = Pieces.side(piece)
                         if (piece != Pieces.EMPTY && side != null) {
                             drawPiece(
-                                measurer = measurer,
-                                glyph = PieceGlyphs.of(Pieces.type(piece)),
+                                sprites = sprites,
+                                type = Pieces.type(piece),
                                 side = side,
                                 center = lerp(
                                     squareCenter(geometry.origin, geometry.cell, rookFrom, orientation),
@@ -303,8 +252,8 @@ fun ChessBoard(
                         val side = Pieces.side(piece)
                         if (piece != Pieces.EMPTY && side != null) {
                             drawPiece(
-                                measurer = measurer,
-                                glyph = PieceGlyphs.of(Pieces.type(piece)),
+                                sprites = sprites,
+                                type = Pieces.type(piece),
                                 side = side,
                                 center = dragPoint,
                                 cell = geometry.cell * 1.12f,
@@ -336,6 +285,7 @@ private fun DrawScope.drawStaticBoard(
     measurer: TextMeasurer,
     coordinateStyle: TextStyle,
     boardColors: GMasterColors,
+    sprites: PieceSprites,
 ) {
     val boardSize = geometry.boardSize
     val cell = geometry.cell
@@ -419,8 +369,8 @@ private fun DrawScope.drawStaticBoard(
             if (square == castleRookTo) continue
             val side = Pieces.side(piece) ?: continue
             drawPiece(
-                measurer = measurer,
-                glyph = PieceGlyphs.of(Pieces.type(piece)),
+                sprites = sprites,
+                type = Pieces.type(piece),
                 side = side,
                 center = squareCenter(origin, cell, square, orientation),
                 cell = cell,
@@ -491,47 +441,21 @@ private fun squareCenter(origin: Offset, cell: Float, square: Int, orientation: 
 }
 
 private fun DrawScope.drawPiece(
-    measurer: TextMeasurer,
-    glyph: String,
+    sprites: PieceSprites,
+    type: Int,
     side: Side,
     center: Offset,
     cell: Float,
 ) {
-    if (glyph.isEmpty()) return
-    val base = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = (cell * 0.8f).sp,
-    )
-    val probe = measurer.measure(glyph, style = base)
-    val longest = maxOf(probe.size.width, probe.size.height).toFloat().coerceAtLeast(1f)
-    val fitted = base.copy(
-        fontSize = (cell * 0.8f * ((cell * 0.92f) / longest)).sp,
-    )
-    val measured = measurer.measure(glyph, style = fitted)
-    val topLeft = Offset(
-        x = center.x - measured.size.width / 2f,
-        y = center.y - measured.size.height / 2f,
-    )
-    // Draw a slightly larger glyph in the outline colour, then the normal
-    // glyph on top. This gives a thin, even rim with only two text draws per
-    // piece, which is much cheaper than stamping an eight-way halo.
-    val outlineLayout = measurer.measure(
-        text = glyph,
-        style = fitted.copy(
-            color = PieceGlyphs.outlineColor(side),
-            fontSize = (fitted.fontSize.value * 1.16f).sp,
+    val image = sprites.get(type, side) ?: return
+    val size = (cell * 0.94f).toInt().coerceAtLeast(1)
+    drawImage(
+        image = image,
+        dstOffset = IntOffset(
+            x = (center.x - size / 2f).roundToInt(),
+            y = (center.y - size / 2f).roundToInt(),
         ),
+        dstSize = IntSize(size, size),
+        filterQuality = FilterQuality.High,
     )
-    val fillLayout = measurer.measure(
-        text = glyph,
-        style = fitted.copy(color = PieceGlyphs.fillColor(side)),
-    )
-    drawText(
-        textLayoutResult = outlineLayout,
-        topLeft = Offset(
-            x = center.x - outlineLayout.size.width / 2f,
-            y = center.y - outlineLayout.size.height / 2f,
-        ),
-    )
-    drawText(textLayoutResult = fillLayout, topLeft = topLeft)
 }

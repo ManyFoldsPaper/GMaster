@@ -68,16 +68,17 @@ fun GmSectionCard(
             val palette = listOf(gm.cardTintA, gm.cardTintB, gm.cardTintC)
             palette[abs(title.hashCode()) % palette.size]
         }
-        else -> MaterialTheme.colorScheme.surface
+        else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val shape = when (gm.style) {
         ThemeStyle.MATERIAL3 -> RoundedCornerShape(26.dp)
         ThemeStyle.HOLO -> RoundedCornerShape(1.dp)
         ThemeStyle.AERO -> RoundedCornerShape(12.dp)
-        ThemeStyle.CHESS_COM -> MaterialTheme.shapes.medium
+        ThemeStyle.CHESS_COM -> RoundedCornerShape(18.dp)
     }
     val elevation = when (gm.style) {
         ThemeStyle.AERO -> 3.dp
+        ThemeStyle.CHESS_COM -> 2.dp
         else -> 0.dp
     }
     val border = if (gm.style == ThemeStyle.MATERIAL3) {
@@ -109,6 +110,16 @@ fun GmSectionCard(
     ) {
         Column(modifier = Modifier.padding(horizontalPadding)) {
             Spacer(Modifier.height(if (gm.style == ThemeStyle.HOLO) 10.dp else 14.dp))
+            if (gm.style == ThemeStyle.CHESS_COM) {
+                Box(
+                    modifier = Modifier
+                        .width(26.dp)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(gm.accent),
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
@@ -272,14 +283,15 @@ fun MetricTile(
     note: String,
     modifier: Modifier = Modifier,
 ) {
+    val gm = LocalGMasterColors.current
     Card(
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, LocalGMasterColors.current.subtleBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, gm.subtleBorder),
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(

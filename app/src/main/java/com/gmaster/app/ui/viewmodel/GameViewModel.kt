@@ -65,6 +65,7 @@ data class GameUiState(
     val blackCaptured: List<Int>,
     val showResult: Boolean,
     val engineEnabled: Boolean = false,
+    val playerSide: Side = Side.WHITE,
     val engineThinking: Boolean = false,
     val engineReady: Boolean = false,
     val engineStatus: String = "Engine not started",
@@ -95,8 +96,8 @@ class GameViewModel(
 ) : ViewModel() {
 
     private val engineEnabled = settings.engineOpponent && engineRepository != null
-    private val humanSide = Side.WHITE
-    private val engineSide = Side.BLACK
+    private val humanSide = settings.playerSide
+    private val engineSide = humanSide.opposite()
 
     private var game = ChessGame(settings.defaultTimeControl)
     private var engineJob: Job? = null
@@ -108,7 +109,7 @@ class GameViewModel(
     private var evaluation: EngineEvaluation? = null
 
     private var selected: Int = Sq.NONE
-    private var flipped: Boolean = false
+    private var flipped: Boolean = settings.playerSide == Side.BLACK
     private var pendingPromotion: PendingPromotion? = null
     private var resultDismissed: Boolean = false
     private var persisted: Boolean = false
@@ -382,7 +383,7 @@ class GameViewModel(
         engineThinking = true
         engineError = null
         val expectedFen = game.board.toFen()
-        val remaining = game.clock.blackMillis
+        val remaining = game.clock.remaining(engineSide)
         val requestStartedAt = now()
         refresh()
         engineJob = viewModelScope.launch {
@@ -481,6 +482,7 @@ class GameViewModel(
             blackCaptured = game.capturedBy(Side.BLACK),
             showResult = game.isOver && !resultDismissed,
             engineEnabled = engineEnabled,
+            playerSide = humanSide,
             engineThinking = engineThinking,
             engineReady = engineReady,
             engineStatus = engineStatus,

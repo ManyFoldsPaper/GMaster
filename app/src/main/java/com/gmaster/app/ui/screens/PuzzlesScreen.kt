@@ -1,6 +1,7 @@
 package com.gmaster.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -38,16 +41,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gmaster.app.data.audio.LocalSoundEffects
+import com.gmaster.app.data.audio.SoundCue
+import com.gmaster.app.data.prefs.UserSettings
 import com.gmaster.app.di.AppContainer
+import com.gmaster.app.domain.chess.Sq
 import com.gmaster.app.domain.puzzle.PuzzleCategory
 import com.gmaster.app.ui.components.ChessBoard
 import com.gmaster.app.ui.components.CoachAvatar
@@ -55,6 +66,7 @@ import com.gmaster.app.ui.components.GmSectionCard
 import com.gmaster.app.ui.components.InfoBanner
 import com.gmaster.app.ui.components.MetricTile
 import com.gmaster.app.ui.components.StatusBadge
+import com.gmaster.app.ui.theme.LocalGMasterColors
 import com.gmaster.app.ui.viewmodel.PuzzleDashboardUi
 import com.gmaster.app.ui.viewmodel.PuzzlePlayStatus
 import com.gmaster.app.ui.viewmodel.PuzzlePlayUi
@@ -63,13 +75,68 @@ import com.gmaster.app.ui.viewmodel.PuzzleViewModel
 @Composable
 fun PuzzlesScreen(
     container: AppContainer,
+    settings: UserSettings,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: PuzzleViewModel = viewModel(factory = PuzzleViewModel.factory(container))
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     val play by viewModel.play.collectAsStateWithLifecycle()
+    val sound = LocalSoundEffects.current
+    val view = LocalView.current
+    var previousPuzzle by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var previousSteps by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    var previousWrong by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    var previousStatus by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<PuzzlePlayStatus?>(null) }
 
-    BackHandler(enabled = play != null) { viewModel.exit() }
+    androidx.compose.runtime.LaunchedEffect(
+        play?.puzzle?.id,
+        play?.appliedSteps,
+        play?.wrongAttempts,
+        play?.status,
+    ) {
+        val ui = play ?: run {
+            previousPuzzle = null
+            previousSteps = 0
+            previousWrong = 0
+            previousStatus = null
+            return@LaunchedEffect
+        }
+        if (previousPuzzle != ui.puzzle.id) {
+            previousPuzzle = ui.puzzle.id
+            previousSteps = ui.appliedSteps
+            previousWrong = ui.wrongAttempts
+            previousStatus = ui.status
+            return@LaunchedEffect
+        }
+        if (ui.wrongAttempts > previousWrong) {
+            sound?.play(SoundCue.ERROR)
+            if (settings.hapticsEnabled) {
+                view.performHapticFeedback(HapticFeedbackConstants.REJECT)
+            }
+        }
+        if (ui.appliedSteps > previousSteps) {
+            sound?.play(
+                if (ui.checkSquare != Sq.NONE) SoundCue.CHECK else SoundCue.MOVE,
+            )
+            if (settings.hapticsEnabled) {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            }
+        }
+        if (ui.status == PuzzlePlayStatus.SOLVED && previousStatus != PuzzlePlayStatus.SOLVED) {
+            sound?.play(SoundCue.SUCCESS)
+            if (settings.hapticsEnabled) {
+                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            }
+        }
+        previousSteps = ui.appliedSteps
+        previousWrong = ui.wrongAttempts
+        previousStatus = ui.status
+    }
+
+    BackHandler(enabled = play != null) {
+        sound?.play(SoundCue.TAP)
+        viewModel.exit()
+    }
 
     if (play != null) {
         PuzzlePlayContent(
@@ -80,9 +147,18 @@ fun PuzzlesScreen(
     } else {
         PuzzleDashboardContent(
             dashboard = dashboard,
-            onCategory = viewModel::selectCategory,
-            onStart = viewModel::startRecommended,
-            onPlay = viewModel::startPuzzle,
+            onCategory = {
+                sound?.play(SoundCue.TAP)
+                viewModel.selectCategory(it)
+            },
+            onStart = {
+                sound?.play(SoundCue.START)
+                viewModel.startRecommended()
+            },
+            onPlay = {
+                sound?.play(SoundCue.START)
+                viewModel.startPuzzle(it)
+            },
             modifier = modifier,
         )
     }
@@ -118,63 +194,84 @@ private fun PuzzleDashboardContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            GmSectionCard(
-                title = "Puzzle trainer",
-                subtitle = "Offline. Every line replayed by the rules engine.",
+            val gm = LocalGMasterColors.current
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .background(
+                        Brush.linearGradient(listOf(gm.heroStart, gm.heroEnd)),
+                    )
+                    .padding(18.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "♞",
+                    fontSize = 150.sp,
+                    color = gm.onHero.copy(alpha = 0.07f),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 26.dp, y = (-34).dp),
+                )
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = gm.onHero.copy(alpha = 0.16f),
+                        ) {
+                            Text(
+                                text = "OFFLINE TACTICS",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = gm.onHero,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = "${dashboard.puzzles.size} puzzles · 16 motifs",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = gm.onHero.copy(alpha = 0.72f),
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             text = "${dashboard.stats.rating}",
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
+                            color = gm.onHero,
                         )
+                        Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Puzzle rating",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = "puzzle rating",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = gm.onHero.copy(alpha = 0.72f),
+                            modifier = Modifier.padding(bottom = 5.dp),
                         )
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        StatusBadge(text = "PHASE 7 · VERIFIED")
-                        Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        PuzzleHeroStat("${dashboard.stats.solved}", "Solved")
+                        PuzzleHeroStat("${dashboard.stats.currentStreakDays}d", "Streak")
+                        PuzzleHeroStat("${dashboard.stats.dueCount}", "Due")
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = onStart,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = dashboard.recommendation != null,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = gm.accent,
+                            contentColor = Color.White,
+                        ),
+                    ) {
                         Text(
-                            text = "${dashboard.puzzles.size} puzzles · 16 motifs",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (dashboard.stats.attempted == 0) "Start training" else "Continue training",
                         )
                     }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MetricTile(
-                        label = "Solved",
-                        value = dashboard.stats.solved.toString(),
-                        note = "total solves",
-                        modifier = Modifier.weight(1f),
-                    )
-                    MetricTile(
-                        label = "Streak",
-                        value = "${dashboard.stats.currentStreakDays}d",
-                        note = "best ${dashboard.stats.bestStreakDays}d",
-                        modifier = Modifier.weight(1f),
-                    )
-                    MetricTile(
-                        label = "Due",
-                        value = dashboard.stats.dueCount.toString(),
-                        note = "reviews",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = onStart,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = dashboard.recommendation != null,
-                ) {
-                    Text(
-                        if (dashboard.stats.attempted == 0) "Start training" else "Continue training",
-                    )
                 }
             }
         }
@@ -209,8 +306,10 @@ private fun PuzzleDashboardContent(
             item {
                 GmSectionCard(
                     title = "Next up",
-                    subtitle = "${recommendation.category.title} · rated ${recommendation.rating}",
+                    subtitle = "Recommended for your rating · ${recommendation.category.title}",
                 ) {
+                    StatusBadge(text = "RATED ${recommendation.rating}")
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = recommendation.category.objective,
                         style = MaterialTheme.typography.bodyLarge,
@@ -262,6 +361,23 @@ private fun PuzzleDashboardContent(
                 icon = Icons.Outlined.Extension,
             )
         }
+    }
+}
+
+@Composable
+private fun PuzzleHeroStat(value: String, label: String) {
+    Column {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = LocalGMasterColors.current.onHero,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = LocalGMasterColors.current.onHero.copy(alpha = 0.68f),
+        )
     }
 }
 
@@ -329,6 +445,7 @@ private fun PuzzlePlayContent(
     viewModel: PuzzleViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val sound = LocalSoundEffects.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -360,7 +477,12 @@ private fun PuzzlePlayContent(
                 },
             )
             Spacer(Modifier.width(4.dp))
-            TextButton(onClick = viewModel::exit) { Text("Exit") }
+            TextButton(
+                onClick = {
+                    sound?.play(SoundCue.TAP)
+                    viewModel.exit()
+                },
+            ) { Text("Exit") }
         }
 
         BoxWithConstraints(
@@ -381,7 +503,9 @@ private fun PuzzlePlayContent(
                 checkSquare = ui.checkSquare,
                 enabled = ui.enabled,
                 onSquareTap = viewModel::onSquareTap,
-                modifier = Modifier.size(side),
+                modifier = Modifier
+                    .size(side)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)),
             )
         }
 
@@ -389,7 +513,10 @@ private fun PuzzlePlayContent(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
-                onClick = viewModel::hint,
+                onClick = {
+                    sound?.play(SoundCue.TAP)
+                    viewModel.hint()
+                },
                 enabled = ui.status == PuzzlePlayStatus.PLAYING &&
                     !ui.awaitingReply &&
                     ui.hintsUsed < 2,
@@ -404,7 +531,10 @@ private fun PuzzlePlayContent(
                 Text(if (ui.hintsUsed >= 2) "Hinted" else "Hint")
             }
             OutlinedButton(
-                onClick = viewModel::retry,
+                onClick = {
+                    sound?.play(SoundCue.TAP)
+                    viewModel.retry()
+                },
                 modifier = Modifier.weight(1f),
             ) {
                 androidx.compose.material3.Icon(
@@ -416,7 +546,10 @@ private fun PuzzlePlayContent(
                 Text("Retry")
             }
             OutlinedButton(
-                onClick = viewModel::showSolution,
+                onClick = {
+                    sound?.play(SoundCue.TAP)
+                    viewModel.showSolution()
+                },
                 enabled = ui.status == PuzzlePlayStatus.PLAYING,
                 modifier = Modifier.weight(1f),
             ) {
@@ -484,6 +617,7 @@ private fun FeedbackStrip(ui: PuzzlePlayUi) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PuzzleResultSheet(ui: PuzzlePlayUi, viewModel: PuzzleViewModel) {
+    val sound = LocalSoundEffects.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = viewModel::dismissResult,
@@ -536,7 +670,10 @@ private fun PuzzleResultSheet(ui: PuzzlePlayUi, viewModel: PuzzleViewModel) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
-                    onClick = viewModel::retry,
+                    onClick = {
+                    sound?.play(SoundCue.TAP)
+                    viewModel.retry()
+                },
                     modifier = Modifier.weight(1f),
                 ) { Text("Retry") }
                 Button(

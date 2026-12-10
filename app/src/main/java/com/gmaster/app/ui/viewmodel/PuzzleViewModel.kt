@@ -77,6 +77,8 @@ data class PuzzlePlayUi(
     val ratingDelta: Int?,
     val showResult: Boolean,
     val pendingPromotion: PendingPuzzlePromotion?,
+    val appliedSteps: Int = 0,
+    val wrongAttempts: Int = 0,
 )
 
 /**
@@ -411,6 +413,8 @@ class PuzzleViewModel(
             ratingDelta = ratingDelta,
             showResult = showResult,
             pendingPromotion = pending,
+            appliedSteps = current.appliedSteps.size,
+            wrongAttempts = current.wrongAttempts,
         )
     }
 

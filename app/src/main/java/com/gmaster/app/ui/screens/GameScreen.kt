@@ -1,6 +1,8 @@
 package com.gmaster.app.ui.screens
 
 import android.content.res.Configuration
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -48,8 +50,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,10 +61,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gmaster.app.data.audio.LocalSoundEffects
+import com.gmaster.app.data.audio.SoundCue
 import com.gmaster.app.data.prefs.UserSettings
 import com.gmaster.app.di.AppContainer
 import com.gmaster.app.domain.chess.Pieces
+import com.gmaster.app.domain.chess.GameStatus
 import com.gmaster.app.domain.chess.Side
+import com.gmaster.app.domain.chess.Sq
 import com.gmaster.app.domain.coach.CoachTone
 import com.gmaster.app.domain.coach.VoiceStatus
 import com.gmaster.app.domain.game.PlayedMove
@@ -85,6 +93,52 @@ fun GameScreen(
     val voice = container.coachVoice
     val voiceStatus by voice.status.collectAsStateWithLifecycle()
     val currentSettings by rememberUpdatedState(settings)
+    val sound = LocalSoundEffects.current
+    val view = LocalView.current
+
+    // Board feedback: a move, capture or check gets its own sound. The engine's reply
+    // is appended to history, so it is heard too. Undo/rematch shrink history silently.
+    var previousMoves by remember { mutableStateOf(state.history.size) }
+    LaunchedEffect(state.history.size, state.checkSquare) {
+        val size = state.history.size
+        if (size > previousMoves) {
+            val last = state.history.lastOrNull()
+            val check = state.status is GameStatus.Check ||
+                state.status is GameStatus.Checkmate
+            val capture = last != null && last.capturedType != Pieces.EMPTY
+            sound?.play(
+                when {
+                    check -> SoundCue.CHECK
+                    capture -> SoundCue.CAPTURE
+                    else -> SoundCue.MOVE
+                },
+            )
+            if (settings.hapticsEnabled) {
+                view.performHapticFeedback(
+                    if (check || capture) {
+                        HapticFeedbackConstants.CONFIRM
+                    } else {
+                        HapticFeedbackConstants.KEYBOARD_TAP
+                    },
+                )
+            }
+        }
+        previousMoves = size
+    }
+
+    LaunchedEffect(state.showResult) {
+        if (!state.showResult) return@LaunchedEffect
+        sound?.play(
+            when (state.resultText) {
+                "1-0" -> SoundCue.SUCCESS
+                "0-1" -> SoundCue.ERROR
+                else -> SoundCue.CHECK
+            },
+        )
+        if (settings.hapticsEnabled) {
+            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        }
+    }
 
     // Speak each new coach line once. Settings are read through the updated state so
     // moving a volume slider does not re-speak the current comment. Readiness is a key
@@ -120,11 +174,11 @@ fun GameScreen(
             state = state,
             settings = settings,
             onSquareTap = viewModel::onSquareTap,
-            onUndo = viewModel::undo,
-            onFlip = viewModel::flipBoard,
-            onResign = { showResignDialog = true },
-            onRematch = viewModel::rematch,
-            onRetryEngine = viewModel::retryEngine,
+            onUndo = { sound?.play(SoundCue.TAP); viewModel.undo() },
+            onFlip = { sound?.play(SoundCue.TAP); viewModel.flipBoard() },
+            onResign = { sound?.play(SoundCue.TAP); showResignDialog = true },
+            onRematch = { sound?.play(SoundCue.START); viewModel.rematch() },
+            onRetryEngine = { sound?.play(SoundCue.TAP); viewModel.retryEngine() },
             onSpeak = speakCurrent,
         )
     } else {
@@ -132,12 +186,12 @@ fun GameScreen(
             state = state,
             settings = settings,
             onSquareTap = viewModel::onSquareTap,
-            onUndo = viewModel::undo,
-            onFlip = viewModel::flipBoard,
-            onResign = { showResignDialog = true },
-            onRematch = viewModel::rematch,
-            onExit = onExit,
-            onRetryEngine = viewModel::retryEngine,
+            onUndo = { sound?.play(SoundCue.TAP); viewModel.undo() },
+            onFlip = { sound?.play(SoundCue.TAP); viewModel.flipBoard() },
+            onResign = { sound?.play(SoundCue.TAP); showResignDialog = true },
+            onRematch = { sound?.play(SoundCue.START); viewModel.rematch() },
+            onExit = { sound?.play(SoundCue.TAP); onExit() },
+            onRetryEngine = { sound?.play(SoundCue.TAP); viewModel.retryEngine() },
             onSpeak = speakCurrent,
         )
     }
@@ -152,7 +206,10 @@ fun GameScreen(
                     listOf(Pieces.QUEEN, Pieces.ROOK, Pieces.BISHOP, Pieces.KNIGHT)
                         .forEach { type ->
                             OutlinedCard(
-                                onClick = { viewModel.choosePromotion(type) },
+                                onClick = {
+                                    sound?.play(SoundCue.TAP)
+                                    viewModel.choosePromotion(type)
+                                },
                                 shape = MaterialTheme.shapes.medium,
                             ) {
                                 PieceGlyph(
@@ -384,9 +441,11 @@ private fun BoardArea(
             lastMove = lastMove,
             checkSquare = checkSquare,
             enabled = !state.isOver && !state.engineThinking &&
-                (!state.engineEnabled || state.sideToMove == Side.WHITE),
+                (!state.engineEnabled || state.sideToMove == state.playerSide),
             onSquareTap = onSquareTap,
-            modifier = Modifier.size(side),
+            modifier = Modifier
+                .size(side)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)),
         )
     }
 }
@@ -405,8 +464,8 @@ private fun PlayerBar(
         else -> MaterialTheme.colorScheme.surface
     }
     val name = "${side.displayName} · " + when {
-        state.engineEnabled && side == Side.WHITE -> "you"
-        state.engineEnabled && side == Side.BLACK -> "Stockfish"
+        state.engineEnabled && side == state.playerSide -> "you"
+        state.engineEnabled -> "Stockfish"
         else -> "local"
     }
     Card(
@@ -564,7 +623,7 @@ private fun StatusRow(state: GameUiState, timeControl: String) {
             state.engineError != null -> "Engine error"
             state.engineThinking -> "Stockfish is thinking…"
             state.isOver -> state.status.description(state.sideToMove)
-            state.engineEnabled && state.sideToMove == Side.BLACK -> "Stockfish to move"
+            state.engineEnabled && state.sideToMove != state.playerSide -> "Stockfish to move"
             state.status is com.gmaster.app.domain.chess.GameStatus.Check ->
                 "${state.sideToMove.displayName} is in check"
             else -> "${state.sideToMove.displayName} to move"

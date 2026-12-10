@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gmaster.app.BuildConfig
+import com.gmaster.app.data.audio.LocalSoundEffects
+import com.gmaster.app.data.audio.SoundCue
 import com.gmaster.app.data.prefs.UserSettings
 import com.gmaster.app.domain.coach.CoachEvent
 import com.gmaster.app.domain.coach.CoachVoice
@@ -73,6 +75,9 @@ fun SettingsScreen(
     onVoiceEnabledChanged: (Boolean) -> Unit,
     onVoiceVolumeChanged: (Float) -> Unit,
     onVoiceRateChanged: (Float) -> Unit,
+    onSoundEnabledChanged: (Boolean) -> Unit,
+    onSoundVolumeChanged: (Float) -> Unit,
+    onHapticsEnabledChanged: (Boolean) -> Unit,
     onPlayerNameChanged: (String) -> Unit,
     onOpenProfile: () -> Unit,
     onReassess: () -> Unit,
@@ -85,6 +90,7 @@ fun SettingsScreen(
     var showReassessDialog by remember { mutableStateOf(false) }
     var nameDraft by remember(settings.playerName) { mutableStateOf(settings.playerName) }
     val voiceStatus by voice.status.collectAsStateWithLifecycle()
+    val sound = LocalSoundEffects.current
 
     Column(
         modifier = modifier
@@ -108,7 +114,10 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.small)
-                        .clickable { onThemeSelected(theme) }
+                        .clickable {
+                            sound?.play(SoundCue.TAP)
+                            onThemeSelected(theme)
+                        }
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -136,6 +145,41 @@ fun SettingsScreen(
             }
         }
 
+
+        GmSectionCard(
+            title = "Sound & feel",
+            subtitle = "Quiet, tactile feedback for moves, captures and coaching.",
+        ) {
+            SettingsSwitchRow(
+                title = "Sound effects",
+                description = "Button taps, piece placement, captures, checks and results.",
+                checked = settings.soundEnabled,
+                onCheckedChange = onSoundEnabledChanged,
+            )
+            VoiceSlider(
+                label = "Sound volume",
+                value = settings.soundVolume,
+                range = 0f..1f,
+                format = { "${(it * 100).toInt()}%" },
+                onCommit = onSoundVolumeChanged,
+            )
+            SettingsSwitchRow(
+                title = "Haptics",
+                description = "A short vibration when a piece lands or an action completes.",
+                checked = settings.hapticsEnabled,
+                onCheckedChange = onHapticsEnabledChanged,
+            )
+            Spacer(Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = {
+                    sound?.play(SoundCue.MOVE)
+                    sound?.play(SoundCue.CAPTURE)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Preview board sounds")
+            }
+        }
 
         GmSectionCard(
             title = "Player profile",
@@ -202,7 +246,7 @@ fun SettingsScreen(
 
         GmSectionCard(
             title = "Defaults",
-            subtitle = "Used by Play when it becomes available.",
+            subtitle = "Your starting setup for new games.",
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CoachAvatar(coach = settings.defaultCoach, size = 38)
@@ -261,8 +305,8 @@ fun SettingsScreen(
         }
 
         GmSectionCard(
-            title = "Voice",
-            subtitle = "Offline speech for all five coaches. Never uses the network.",
+            title = "Coach voice",
+            subtitle = "Five distinct neural voices, bundled and fully offline.",
         ) {
             SettingsSwitchRow(
                 title = "Speak coach lines",
@@ -280,15 +324,22 @@ fun SettingsScreen(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
-            if (voiceStatus is VoiceStatus.NoOfflineVoice) {
+            if (voiceStatus is VoiceStatus.Unavailable) {
                 Spacer(Modifier.height(8.dp))
                 InfoBanner(
-                    title = "No offline voice installed",
-                    body = "Install an offline English text-to-speech voice in Android " +
-                        "Settings, then reopen GMaster. Everything else works without it.",
+                    title = "Voice engine unavailable",
+                    body = (voiceStatus as VoiceStatus.Unavailable).detail,
                     icon = Icons.AutoMirrored.Outlined.VolumeUp,
                 )
             }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = {
+                    sound?.play(SoundCue.TAP)
+                    voice.refresh()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Reload coach voices") }
 
             VoiceSlider(
                 label = "Volume",
@@ -340,19 +391,6 @@ fun SettingsScreen(
         }
 
         GmSectionCard(
-            title = "Assessment",
-            subtitle = "A mandatory first-launch estimate, not a FIDE rating.",
-        ) {
-            InfoBanner(
-                title = "Assessment arrives in Phase 6",
-                body = "It will combine several tactical positions and two short games. " +
-                    "It cannot be skipped on first launch and will not reappear unless you " +
-                    "choose to reassess.",
-                icon = Icons.Outlined.Info,
-            )
-        }
-
-        GmSectionCard(
             title = "Local data",
             subtitle = "You stay in control.",
         ) {
@@ -378,7 +416,7 @@ fun SettingsScreen(
         GmSectionCard(
             title = "About GMaster",
             subtitle = "Offline-first chess training.",
-            trailing = { StatusBadge(text = "PHASE 6") },
+            trailing = { StatusBadge(text = "PHASE 7+") },
         ) {
             Text(
                 text = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
@@ -398,6 +436,22 @@ fun SettingsScreen(
                     "inside the APK at assets/engine/source/ and in the project at " +
                     "engine/Stockfish-sf_19/. The build script is " +
                     "engine/build-stockfish.sh.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Coach voices are generated on-device by sherpa-onnx " +
+                    "(Apache-2.0) using a Piper VITS model trained on LibriTTS-R " +
+                    "(CC BY 4.0). No speech data leaves the device.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Piece artwork is the Staunty set by sadsnake1, sourced from " +
+                    "Lichess and used under CC BY-NC-SA 4.0. This non-commercial " +
+                    "project is not affiliated with Lichess or Chess.com.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -540,8 +594,8 @@ private fun VoiceSlider(
 
 /** Human-readable status; never claims voice works when it does not. */
 private fun VoiceStatus.describe(): String = when (this) {
-    VoiceStatus.Initializing -> "Starting the offline speech engine…"
-    is VoiceStatus.Ready -> "Offline voice ready — $voice."
+    VoiceStatus.Initializing -> "Loading the bundled coach voices…"
+    is VoiceStatus.Ready -> "Neural voices ready — $voice."
     is VoiceStatus.NoOfflineVoice -> detail
     is VoiceStatus.Unavailable -> detail
 }

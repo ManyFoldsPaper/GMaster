@@ -68,6 +68,22 @@ class SettingsViewModel(
         settingsRepository.setVoiceRate(rate)
     }
 
+    fun setPlayerSide(side: com.gmaster.app.domain.chess.Side) = viewModelScope.launch {
+        settingsRepository.setPlayerSide(side)
+    }
+
+    fun setSoundEnabled(enabled: Boolean) = viewModelScope.launch {
+        settingsRepository.setSoundEnabled(enabled)
+    }
+
+    fun setSoundVolume(volume: Float) = viewModelScope.launch {
+        settingsRepository.setSoundVolume(volume)
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) = viewModelScope.launch {
+        settingsRepository.setHapticsEnabled(enabled)
+    }
+
     fun setPlayerName(name: String) = viewModelScope.launch {
         settingsRepository.setPlayerName(name)
     }

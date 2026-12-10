@@ -13,8 +13,8 @@ android {
         applicationId = "com.gmaster.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7.0-phase7"
+        versionCode = 8
+        versionName = "0.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -48,6 +48,12 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    androidResources {
+        // sherpa-onnx loads the ONNX model from assets with a native buffer. The
+        // model must stay uncompressed so it can be memory-mapped instead of copied.
+        noCompress += "onnx"
     }
 
     packaging {

@@ -5,11 +5,11 @@ local Stockfish engine, five distinct coaches, structured lessons, verified puzz
 post-game analysis, adaptive training, and coach-versus-coach battles. Everything that
 matters works without an internet connection.
 
-> **Project status: Phase 7 complete — 240 verified offline puzzles with coaching,
-> rating, streaks and spaced repetition now sit alongside the Phase 6 assessment and
-> Stockfish play.**
+> **Project status: release 0.8.0 — the Phase 7 feature set plus real-device polish:
+> sound effects, five bundled neural coach voices, White/Black side choice and
+> chess.com-style piece artwork.**
 
-## What works now (Phase 7)
+## What works now (0.8.0)
 
 - **Verified puzzle trainer** — 240 tactical puzzles across 16 motifs (mate in 1/2/3,
   fork, pin, skewer, discovered attack, deflection, removing the defender, sacrifice,
@@ -36,11 +36,18 @@ matters works without an internet connection.
   coach's strength. Brilliant sacrifices, forks, pins, opening deviations and endgame
   slips are recognised from real board facts, and each game ends with an accuracy
   summary built from the moves that were actually reviewed.
-- **Offline coach voice** — each coach speaks with its own pitch and speed through the
-  device's embedded text-to-speech voice. Settings include enable, volume, speed and a
-  preview for every coach; gameplay has a repeat button. Only local voices are used, so
-  it works in airplane mode, and if no offline English voice is installed the app says
-  so and keeps coaching in text.
+- **Offline neural coach voices** — five distinct speakers come from one bundled
+  multi-speaker VITS model (LibriTTS-R, 904 speakers) running through sherpa-onnx on the
+  device. Each coach has a different speaker plus its own pitch and pace; no Android
+  TTS engine and no network are used. Settings include enable, volume, speed and a
+  preview for every coach; gameplay has a repeat button.
+- **Sound and haptics** — short generated cues for taps, moves, captures, checks,
+  results and puzzles, with independent enable/volume controls; optional haptics on
+  moves and important actions.
+- **Piece artwork** — bundled Staunty pieces drawn from PNGs at every board size,
+  instead of Unicode glyphs. Attribution and licence are shown in Settings.
+- **Choose White or Black** against Stockfish. The engine takes the opposite side, the
+  board opens from your view, and clocks, labels and coach reviews follow the choice.
 - **First-launch assessment** — a mandatory gate with eight verified tactical positions
   and two short games against the bundled engine. It produces a practice estimate with a
   range (never a FIDE rating), stores the full breakdown in Room, and unlocks the app
@@ -53,8 +60,9 @@ matters works without an internet connection.
 - A UCI client that starts and handshakes with the engine, sets options, sends positions,
   runs bounded searches, reads MultiPV lines and centipawn/mate scores, cancels with
   `stop`, watches for hangs/crashes and restarts cleanly.
-- **Play vs Stockfish**: you are White, the engine answers as Black. The game screen shows
-  a real evaluation (White POV), search depth, a thinking state and a retry action.
+- **Play vs Stockfish**: choose White or Black; the engine takes the other side. The game
+  screen shows a real evaluation (White POV), search depth, a thinking state and a retry
+  action.
 - **16 difficulty levels from 100 to 2700.** Below 1320 the ladder uses Skill Level plus
   depth/node caps and a bounded choice among MultiPV candidates; at and above 1320 it uses
   `UCI_LimitStrength`/`UCI_Elo`. Ratings are provisional until Phase 14 calibration.

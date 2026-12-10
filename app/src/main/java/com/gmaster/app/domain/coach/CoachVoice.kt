@@ -68,6 +68,9 @@ interface CoachVoice {
 
     fun stop()
 
+    /** Reinitialises the engine after the user installs or changes a voice. */
+    fun refresh() = Unit
+
     fun shutdown()
 }
 

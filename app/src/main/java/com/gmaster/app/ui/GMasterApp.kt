@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -30,10 +32,12 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -50,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -60,6 +66,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.gmaster.app.data.audio.LocalSoundEffects
+import com.gmaster.app.data.audio.SoundCue
 import com.gmaster.app.di.AppContainer
 import com.gmaster.app.ui.navigation.Destination
 import com.gmaster.app.ui.navigation.Routes
@@ -106,6 +114,10 @@ fun GMasterApp(container: AppContainer) {
         return
     }
     val settings = loadedSettings
+    LaunchedEffect(settings.soundEnabled, settings.soundVolume) {
+        container.soundEffects.enabled = settings.soundEnabled
+        container.soundEffects.volume = settings.soundVolume
+    }
 
     // Never let a coach keep talking after the app is backgrounded. The voice object is
     // app-scoped, so it survives configuration changes; this only stops playback.
@@ -134,19 +146,22 @@ fun GMasterApp(container: AppContainer) {
                 playerName = settings.playerName,
             ),
         )
-        GMasterTheme(themeId = settings.theme) {
-            AssessmentScreen(
-                viewModel = assessmentViewModel,
-                onFinished = { assessmentSession = false },
-                onViewProfile = {
-                    assessmentSession = false
-                    openProfileAfterAssessment = true
-                },
-            )
+        CompositionLocalProvider(LocalSoundEffects provides container.soundEffects) {
+            GMasterTheme(themeId = settings.theme) {
+                AssessmentScreen(
+                    viewModel = assessmentViewModel,
+                    onFinished = { assessmentSession = false },
+                    onViewProfile = {
+                        assessmentSession = false
+                        openProfileAfterAssessment = true
+                    },
+                )
+            }
         }
         return
     }
 
+    CompositionLocalProvider(LocalSoundEffects provides container.soundEffects) {
     GMasterTheme(themeId = settings.theme) {
         val navController = rememberNavController()
         LaunchedEffect(openProfileAfterAssessment) {
@@ -164,7 +179,9 @@ fun GMasterApp(container: AppContainer) {
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val useNavigationRail = settings.tabletMode && isLandscape && !isGame
 
+        val sound = LocalSoundEffects.current
         val navigate: (Destination) -> Unit = { destination ->
+            sound?.play(SoundCue.TAP)
             navController.navigate(destination.route) {
                 popUpTo(navController.graph.findStartDestination().id) {
                     saveState = true
@@ -191,6 +208,7 @@ fun GMasterApp(container: AppContainer) {
                 }
             },
         ) { innerPadding ->
+            GmAppBackground {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -209,6 +227,7 @@ fun GMasterApp(container: AppContainer) {
                             onNavigate = navigate,
                             gameCount = gameCount,
                             puzzleSolved = puzzleSolved,
+                            settings = settings,
                         )
                     }
                     composable(Destination.PLAY.route) {
@@ -218,7 +237,11 @@ fun GMasterApp(container: AppContainer) {
                             onDifficultySelected = settingsViewModel::setDefaultDifficulty,
                             onTimeControlSelected = settingsViewModel::setDefaultTimeControl,
                             onEngineOpponentChanged = settingsViewModel::setEngineOpponent,
-                            onStartGame = { navController.navigate(Routes.GAME) },
+                            onPlayerSideChanged = settingsViewModel::setPlayerSide,
+                            onStartGame = {
+                                sound?.play(SoundCue.START)
+                                navController.navigate(Routes.GAME)
+                            },
                         )
                     }
                     composable(Routes.GAME) {
@@ -229,7 +252,7 @@ fun GMasterApp(container: AppContainer) {
                         )
                     }
                     composable(Destination.PUZZLES.route) {
-                        PuzzlesScreen(container = container)
+                        PuzzlesScreen(container = container, settings = settings)
                     }
                     composable(Destination.LEARN.route) {
                         LearnScreen()
@@ -258,6 +281,9 @@ fun GMasterApp(container: AppContainer) {
                             onVoiceEnabledChanged = settingsViewModel::setVoiceEnabled,
                             onVoiceVolumeChanged = settingsViewModel::setVoiceVolume,
                             onVoiceRateChanged = settingsViewModel::setVoiceRate,
+                            onSoundEnabledChanged = settingsViewModel::setSoundEnabled,
+                            onSoundVolumeChanged = settingsViewModel::setSoundVolume,
+                            onHapticsEnabledChanged = settingsViewModel::setHapticsEnabled,
                             onPlayerNameChanged = settingsViewModel::setPlayerName,
                             onOpenProfile = { navController.navigate(Routes.PROFILE) },
                             onReassess = {
@@ -270,7 +296,39 @@ fun GMasterApp(container: AppContainer) {
                     }
                 }
             }
+            }
         }
+    }
+    }
+}
+
+@Composable
+private fun GmAppBackground(content: @Composable () -> Unit) {
+    val gm = LocalGMasterColors.current
+    val base = gm.backgroundBrush ?: Brush.verticalGradient(
+        listOf(
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.surfaceContainerLowest,
+        ),
+    )
+    Box(modifier = Modifier.fillMaxSize().background(base)) {
+        if (gm.style == ThemeStyle.CHESS_COM) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                gm.accent.copy(alpha = 0.10f),
+                                Color.Transparent,
+                            ),
+                            center = androidx.compose.ui.geometry.Offset(80f, 120f),
+                            radius = 900f,
+                        ),
+                    ),
+            )
+        }
+        content()
     }
 }
 
@@ -307,7 +365,25 @@ private fun GmTopBar(
         }
         TopAppBar(
             title = {
-                Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (current == Destination.HOME && !isGame) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(gm.accent),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "♞",
+                                color = Color.White,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Column {
                     Text(
                         text = when {
                             isGame -> "Game"
@@ -320,7 +396,7 @@ private fun GmTopBar(
                     )
                     if (current == Destination.HOME && !isGame) {
                         Text(
-                            text = "Offline chess training · Phase 7",
+                            text = "Play · Learn · Improve",
                             style = MaterialTheme.typography.labelSmall,
                             color = gm.topBarSubtitleColor,
                         )
@@ -335,6 +411,7 @@ private fun GmTopBar(
                             style = MaterialTheme.typography.labelSmall,
                             color = gm.topBarSubtitleColor,
                         )
+                    }
                     }
                 }
             },
@@ -484,23 +561,38 @@ private fun GmBottomBar(
         }
 
         ThemeStyle.CHESS_COM -> {
-            NavigationBar(
-                containerColor = gm.bottomBarColor,
-                tonalElevation = 0.dp,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                items.forEach { destination ->
-                    NavigationBarItem(
-                        selected = current == destination,
-                        onClick = { onNavigate(destination) },
-                        colors = itemColors,
-                        icon = {
-                            Icon(
-                                imageVector = destination.icon,
-                                contentDescription = stringResource(destination.labelRes),
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(14.dp, RoundedCornerShape(26.dp)),
+                    shape = RoundedCornerShape(26.dp),
+                    color = gm.bottomBarColor,
+                    tonalElevation = 2.dp,
+                ) {
+                    NavigationBar(
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp,
+                    ) {
+                        items.forEach { destination ->
+                            NavigationBarItem(
+                                selected = current == destination,
+                                onClick = { onNavigate(destination) },
+                                colors = itemColors,
+                                icon = {
+                                    Icon(
+                                        imageVector = destination.icon,
+                                        contentDescription = stringResource(destination.labelRes),
+                                    )
+                                },
+                                label = { Text(stringResource(destination.labelRes)) },
                             )
-                        },
-                        label = { Text(stringResource(destination.labelRes)) },
-                    )
+                        }
+                    }
                 }
             }
         }

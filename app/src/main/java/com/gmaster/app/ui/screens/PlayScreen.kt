@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.gmaster.app.data.prefs.UserSettings
+import com.gmaster.app.domain.chess.Side
 import com.gmaster.app.domain.model.CoachId
 import com.gmaster.app.domain.model.Difficulty
 import com.gmaster.app.domain.model.TimeControl
@@ -46,6 +47,7 @@ fun PlayScreen(
     onDifficultySelected: (Difficulty) -> Unit,
     onTimeControlSelected: (TimeControl) -> Unit,
     onEngineOpponentChanged: (Boolean) -> Unit,
+    onPlayerSideChanged: (Side) -> Unit,
     onStartGame: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -69,7 +71,8 @@ fun PlayScreen(
             Spacer(Modifier.width(8.dp))
             Text(
                 if (settings.engineOpponent) {
-                    "Play vs Stockfish · ${settings.defaultDifficulty.label}"
+                    "Play vs Stockfish · ${settings.defaultDifficulty.label} · " +
+                        if (settings.playerSide == Side.WHITE) "White" else "Black"
                 } else {
                     "Start a local game"
                 },
@@ -101,8 +104,8 @@ fun PlayScreen(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (settings.engineOpponent) {
-                    "You play White. The bundled engine answers as Black at the chosen " +
-                        "strength, and the small evaluation readout is its real search."
+                    "The bundled engine answers at the chosen strength, and the small " +
+                        "evaluation readout is its real search."
                 } else {
                     "Both sides are yours. Legal moves, clocks, undo and PGN export work " +
                         "without starting the engine."
@@ -110,6 +113,36 @@ fun PlayScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (settings.engineOpponent) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "Your side",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = settings.playerSide == Side.WHITE,
+                        onClick = { onPlayerSideChanged(Side.WHITE) },
+                        label = { Text("White") },
+                    )
+                    FilterChip(
+                        selected = settings.playerSide == Side.BLACK,
+                        onClick = { onPlayerSideChanged(Side.BLACK) },
+                        label = { Text("Black") },
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = if (settings.playerSide == Side.BLACK) {
+                        "Stockfish opens as White. The board starts from Black's view."
+                    } else {
+                        "You move first. The board starts from White's view."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         GmSectionCard(

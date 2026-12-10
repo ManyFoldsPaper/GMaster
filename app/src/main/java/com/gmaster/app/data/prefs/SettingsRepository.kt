@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.gmaster.app.domain.chess.Side
 import com.gmaster.app.domain.model.CoachId
 import com.gmaster.app.domain.model.Difficulty
 import com.gmaster.app.domain.model.ThemeId
@@ -32,9 +33,16 @@ data class UserSettings(
     val defaultTimeControl: TimeControl = TimeControl.TEN_MINUTES,
     /** True = play Stockfish; false = local two-player. */
     val engineOpponent: Boolean = true,
+    /** Side the human plays in engine games. Local two-player ignores it. */
+    val playerSide: Side = Side.WHITE,
     val voiceEnabled: Boolean = true,
     val voiceVolume: Float = 1f,
     val voiceRate: Float = 1f,
+    /** Short UI and board sounds. */
+    val soundEnabled: Boolean = true,
+    val soundVolume: Float = 0.8f,
+    /** System haptics on board moves and important actions. */
+    val hapticsEnabled: Boolean = true,
     val playerName: String = "Player",
     /** False until the mandatory first-launch assessment is completed. */
     val assessmentCompleted: Boolean = false,
@@ -83,6 +91,10 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[Keys.ENGINE_OPPONENT] = enabled }
     }
 
+    suspend fun setPlayerSide(side: Side) {
+        dataStore.edit { it[Keys.PLAYER_SIDE] = side.name }
+    }
+
     suspend fun setVoiceEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.VOICE_ENABLED] = enabled }
     }
@@ -93,6 +105,18 @@ class SettingsRepository(context: Context) {
 
     suspend fun setVoiceRate(rate: Float) {
         dataStore.edit { it[Keys.VOICE_RATE] = rate.coerceIn(0.5f, 2f) }
+    }
+
+    suspend fun setSoundEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SOUND_ENABLED] = enabled }
+    }
+
+    suspend fun setSoundVolume(volume: Float) {
+        dataStore.edit { it[Keys.SOUND_VOLUME] = volume.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
     }
 
     suspend fun setPuzzleRating(rating: Int) {
@@ -142,9 +166,13 @@ class SettingsRepository(context: Context) {
             TimeControl.TEN_MINUTES,
         ),
         engineOpponent = this[Keys.ENGINE_OPPONENT] ?: true,
+        playerSide = enumOrDefault(Side.entries, this[Keys.PLAYER_SIDE], Side.WHITE),
         voiceEnabled = this[Keys.VOICE_ENABLED] ?: true,
         voiceVolume = (this[Keys.VOICE_VOLUME] ?: 1f).coerceIn(0f, 1f),
         voiceRate = (this[Keys.VOICE_RATE] ?: 1f).coerceIn(0.5f, 2f),
+        soundEnabled = this[Keys.SOUND_ENABLED] ?: true,
+        soundVolume = (this[Keys.SOUND_VOLUME] ?: 0.8f).coerceIn(0f, 1f),
+        hapticsEnabled = this[Keys.HAPTICS_ENABLED] ?: true,
         playerName = (this[Keys.PLAYER_NAME] ?: "Player").ifBlank { "Player" },
         assessmentCompleted = this[Keys.ASSESSMENT_COMPLETED] ?: false,
         assessmentElo = this[Keys.ASSESSMENT_ELO] ?: 0,
@@ -166,9 +194,13 @@ class SettingsRepository(context: Context) {
         val DEFAULT_DIFFICULTY = stringPreferencesKey("default_difficulty")
         val DEFAULT_TIME_CONTROL = stringPreferencesKey("default_time_control")
         val ENGINE_OPPONENT = booleanPreferencesKey("engine_opponent")
+        val PLAYER_SIDE = stringPreferencesKey("player_side")
         val VOICE_ENABLED = booleanPreferencesKey("voice_enabled")
         val VOICE_VOLUME = floatPreferencesKey("voice_volume")
         val VOICE_RATE = floatPreferencesKey("voice_rate")
+        val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        val SOUND_VOLUME = floatPreferencesKey("sound_volume")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val PLAYER_NAME = stringPreferencesKey("player_name")
         val ASSESSMENT_COMPLETED = booleanPreferencesKey("assessment_completed")
         val ASSESSMENT_ELO = androidx.datastore.preferences.core.intPreferencesKey(

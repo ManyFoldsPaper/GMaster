@@ -30,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +44,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gmaster.app.data.prefs.UserSettings
 import com.gmaster.app.domain.model.CoachId
 import com.gmaster.app.ui.components.CoachAvatar
 import com.gmaster.app.ui.components.GmSectionCard
@@ -59,6 +62,7 @@ fun HomeScreen(
     onNavigate: (Destination) -> Unit,
     gameCount: Int,
     puzzleSolved: Int = 0,
+    settings: UserSettings,
     modifier: Modifier = Modifier,
 ) {
     val gmColors = LocalGMasterColors.current
@@ -102,13 +106,23 @@ fun HomeScreen(
                             .background(gmColors.cardTintB.copy(alpha = 0.22f)),
                     )
                 }
+                if (gmColors.style == ThemeStyle.CHESS_COM) {
+                    Text(
+                        text = "♞",
+                        fontSize = 168.sp,
+                        color = gmColors.onHero.copy(alpha = 0.07f),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 24.dp, y = (-30).dp),
+                    )
+                }
                 Column {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = gmColors.onHero.copy(alpha = 0.18f),
+                        color = gmColors.onHero.copy(alpha = 0.16f),
                     ) {
                         Text(
-                            text = "PHASE 7 · VERIFIED TACTICS",
+                            text = "TODAY'S TRAINING",
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = gmColors.onHero,
@@ -124,15 +138,15 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Play a real Stockfish opponent offline at 16 strengths, " +
-                            "with legal moves, clocks, real evaluation and saved games.",
+                        text = "Solve verified tactics, then test them against a real " +
+                            "Stockfish opponent. Everything runs on this device.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = gmColors.onHero.copy(alpha = 0.9f),
+                        color = gmColors.onHero.copy(alpha = 0.88f),
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Button(
-                            onClick = { onNavigate(Destination.PLAY) },
+                            onClick = { onNavigate(Destination.PUZZLES) },
                             colors = if (gmColors.style == ThemeStyle.CHESS_COM) {
                                 ButtonDefaults.buttonColors(
                                     containerColor = gmColors.accent,
@@ -150,15 +164,35 @@ fun HomeScreen(
                                 else -> MaterialTheme.shapes.small
                             },
                         ) {
-                            Text("Play Stockfish")
+                            Text("Train tactics")
                         }
                         Spacer(Modifier.width(8.dp))
-                        TextButton(onClick = { onNavigate(Destination.PUZZLES) }) {
-                            Text(
-                                text = "Puzzles",
-                                color = gmColors.onHero,
-                            )
+                        OutlinedButton(
+                            onClick = { onNavigate(Destination.PLAY) },
+                            border = BorderStroke(
+                                1.dp,
+                                gmColors.onHero.copy(alpha = 0.45f),
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = gmColors.onHero,
+                            ),
+                            shape = when (gmColors.style) {
+                                ThemeStyle.HOLO -> RoundedCornerShape(1.dp)
+                                ThemeStyle.MATERIAL3 -> RoundedCornerShape(50)
+                                else -> MaterialTheme.shapes.small
+                            },
+                        ) {
+                            Text("Play Stockfish")
                         }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        HeroStat("${settings.assessmentElo.takeIf { it > 0 } ?: "—"}", "Strength")
+                        HeroStat("${settings.puzzleRating}", "Puzzle rating")
+                        HeroStat(puzzleSolved.toString(), "Solved")
                     }
                 }
             }
@@ -176,14 +210,14 @@ fun HomeScreen(
                 QuickActionCard(
                     icon = Icons.Outlined.Extension,
                     title = "Puzzles",
-                    subtitle = "240 verified",
+                    subtitle = "240 verified · offline",
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate(Destination.PUZZLES) },
                 )
                 QuickActionCard(
                     icon = Icons.Outlined.School,
                     title = "Learn",
-                    subtitle = "Four courses",
+                    subtitle = "Lessons coming next",
                     modifier = Modifier.weight(1f),
                     onClick = { onNavigate(Destination.LEARN) },
                 )
@@ -228,13 +262,17 @@ fun HomeScreen(
         item {
             GmSectionCard(
                 title = "Your training",
-                subtitle = "No invented numbers. These become real as features land.",
+                subtitle = "Measured on this device. No invented numbers.",
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MetricTile(
                         label = "Estimated strength",
-                        value = "—",
-                        note = "Assessment in Phase 6",
+                        value = settings.assessmentElo.takeIf { it > 0 }?.toString() ?: "—",
+                        note = if (settings.assessmentElo > 0) {
+                            "${settings.assessmentLow}–${settings.assessmentHigh}"
+                        } else {
+                            "Not measured yet"
+                        },
                         modifier = Modifier.weight(1f),
                     )
                     MetricTile(
@@ -253,9 +291,9 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                     )
                     MetricTile(
-                        label = "Lessons complete",
-                        value = "—",
-                        note = "Learn in Phase 8",
+                        label = "Puzzle rating",
+                        value = settings.puzzleRating.toString(),
+                        note = "Local estimate",
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -264,15 +302,12 @@ fun HomeScreen(
 
         item {
             GmSectionCard(
-                title = "What is being built",
-                subtitle = "A strict phased roadmap. This build does not pretend.",
+                title = "A simple training loop",
+                subtitle = "Short, repeatable sessions beat marathon clicking.",
             ) {
-                PlannedBullet("A complete, tested chess board with clocks — available now")
-                PlannedBullet("Stockfish 100–2700 with real analysis — available now")
-                PlannedBullet("Five fact-checked coach personalities (Phase 4)")
-                PlannedBullet("Offline voice, assessment, puzzles, lessons (Phases 5–8)")
-                PlannedBullet("Post-game interrogation and adaptive training (Phases 9–10)")
-                PlannedBullet("Coach battles, four themes, tablet mode (Phases 11–13)")
+                FocusRow("01", "Warm up", "Solve a few puzzles near your rating.")
+                FocusRow("02", "Play", "Take the ideas into a real Stockfish game.")
+                FocusRow("03", "Return", "Due reviews come back when they matter.")
             }
         }
 
@@ -306,6 +341,55 @@ fun HomeScreen(
 }
 
 @Composable
+private fun HeroStat(value: String, label: String) {
+    Column {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = LocalGMasterColors.current.onHero,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = LocalGMasterColors.current.onHero.copy(alpha = 0.68f),
+        )
+    }
+}
+
+@Composable
+private fun FocusRow(number: String, title: String, body: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Text(
+                text = number,
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun QuickActionCard(
     icon: ImageVector,
     title: String,
@@ -319,13 +403,13 @@ private fun QuickActionCard(
             val palette = listOf(gm.cardTintA, gm.cardTintB, gm.cardTintC)
             palette[abs(title.hashCode()) % palette.size]
         }
-        else -> MaterialTheme.colorScheme.surface
+        else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val shape = when (gm.style) {
         ThemeStyle.MATERIAL3 -> RoundedCornerShape(24.dp)
         ThemeStyle.HOLO -> RoundedCornerShape(1.dp)
         ThemeStyle.AERO -> RoundedCornerShape(10.dp)
-        ThemeStyle.CHESS_COM -> MaterialTheme.shapes.medium
+        ThemeStyle.CHESS_COM -> RoundedCornerShape(18.dp)
     }
     Card(
         onClick = onClick,
@@ -333,7 +417,7 @@ private fun QuickActionCard(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = tint),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = if (gm.style == ThemeStyle.AERO) 2.dp else 0.dp,
+            defaultElevation = if (gm.style == ThemeStyle.CHESS_COM) 2.dp else if (gm.style == ThemeStyle.AERO) 2.dp else 0.dp,
         ),
         border = if (gm.style == ThemeStyle.MATERIAL3) {
             null
