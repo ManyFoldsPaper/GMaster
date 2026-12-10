@@ -814,3 +814,15 @@ of this pass.
 ### Next phase
 
 Collect user acceptance on the 0.8.0 build, then begin Phase 8 from the roadmap.
+
+### Release
+
+- Tagged `v0.8.0` and published
+  https://github.com/ManyFoldsPaper/GMaster/releases/tag/v0.8.0 with:
+  - `GMaster-0.8.0.apk` — release build (`com.gmaster.app`), signed with the local
+    Android debug key for testing. Verified to install and start the 904-speaker
+    voice engine on the API 35 emulator.
+  - `GMaster-0.8.0-source.zip` — complete tracked source at the tag.
+  - `SHA256SUMS.txt`.
+- The release is larger than 0.7.0 because the offline model, espeak-ng data and
+  sherpa/onnxruntime native libraries are bundled for both supported ABIs.
