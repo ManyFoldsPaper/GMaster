@@ -790,8 +790,10 @@ a choice of colour against Stockfish, and chess.com-quality piece artwork.
 
 ### Verification
 
-- `:app:assembleDebug`: **BUILD SUCCESSFUL**, version `0.8.0-debug (8)`.
-- `:app:testDebugUnitTest`: **BUILD SUCCESSFUL**, 0 failures.
+- `:app:assembleDebug` and `:app:assembleRelease`: **BUILD SUCCESSFUL**, version
+  `0.8.0 (8)`.
+- `:app:testDebugUnitTest`: **142 tests, 0 failures**.
+- `:app:connectedDebugAndroidTest` on API 35 x86_64: **14 tests, 0 failures**.
 - Emulator (720×1280, API 35), debug package:
   - Engine log: `Neural voice ready: 904 speakers`; Settings shows
     “Neural voices ready — 5 coach characters”.
